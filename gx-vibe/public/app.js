@@ -30,243 +30,224 @@ function videoCard(v) {
   const card = document.createElement("article");
   card.className = "video-card";
 
+  // Video
   const video = document.createElement("video");
   video.controls = true;
   video.preload = "metadata";
   video.playsInline = true;
   video.setAttribute("playsinline", "");
   video.style.width = "100%";
+  video.style.aspectRatio = "9/12";
+  video.style.objectFit = "contain";
+  video.style.background = "#050509";
+  video.src = v.storage_url;
 
-  const debug = document.createElement("p");
-  debug.style.padding = "10px";
-  debug.style.color = "white";
-  debug.textContent = "Loading video...";
-
+  // Video information
   const info = document.createElement("div");
   info.className = "video-info";
 
   const title = document.createElement("h3");
-  title.textContent = v.title || "";
+  title.textContent = v.title || "Untitled video";
 
-  const by = document.createElement("p");
-  by.textContent = `${v.display_name || ""} · @${v.username || ""}`;
+  const description = document.createElement("p");
+  description.textContent = v.description || "";
 
-  video.addEventListener("loadedmetadata", () => {
-    debug.textContent = "Video metadata loaded.";
-  });
+  info.append(title, description);
 
-  video.addEventListener("canplay", () => {
-    debug.textContent = "Video ready to play.";
-  });
-
-  video.addEventListener("error", () => {
-    debug.textContent =
-      "Playback error: " +
-      (video.error ? video.error.code : "unknown") +
-      " — " +
-      (video.error ? video.error.message : "No details");
-  });
-
-  try {
-    const url = new URL(v.storage_url, location.origin);
-
-    if (
-      url.protocol !== "https:" &&
-      url.origin !== location.origin
-    ) {
-      throw new Error("Unsupported video URL.");
-    }
-
-    if (
-      url.hostname !== "res.cloudinary.com" &&
-      url.origin !== location.origin
-    ) {
-      throw new Error("Video host is not allowed.");
-    }
-
-    const source = document.createElement("source");
-    source.src = url.href;
-    source.type = v.mime_type || "video/mp4";
-
-    video.appendChild(source);
-    video.load();
-  } catch (e) {
-    debug.textContent = e.message;
-  }
-
+  // Likes
   const likeButton = document.createElement("button");
-likeButton.type = "button";
-
-let liked = Boolean(v.liked);
-let likeCount = Number(v.like_count) || 0;
-
-function updateLikeButton() {
+  likeButton.type = "button";
   likeButton.textContent =
-    `${liked ? "♥ Liked" : "♡ Like"} · ${likeCount}`;
-}
+    `${v.liked ? "♥" : "♡"} ${v.like_count || 0}`;
 
-updateLikeButton();
+  likeButton.addEventListener("click", async () => {
+    likeButton.disabled = true;
 
-likeButton.addEventListener("click", async () => {
-  likeButton.disabled = true;
+    try {
+      const result = await api(`/api/videos/${v.id}/like`, {
+        method: "POST"
+      });
 
-  try {
-    const result = await api(`/api/videos/${v.id}/like`, {
-      method: "POST"
-    });
+      v.liked = result.liked;
+      v.like_count = result.like_count ?? v.like_count;
 
-    if (result.liked !== liked) {
-      likeCount += result.liked ? 1 : -1;
+      likeButton.textContent =
+        `${v.liked ? "♥" : "♡"} ${v.like_count}`;
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      likeButton.disabled = false;
     }
+  });
 
-    liked = result.liked;
-    updateLikeButton();
-  } catch (e) {
-    alert(e.message);
-  } finally {
-    likeButton.disabled = false;
-  }
-});
+  info.append(likeButton);
 
-const commentsSection = document.createElement("section");
-commentsSection.className = "comments-section";
+  // Comments section
+  const commentsSection = document.createElement("section");
+  commentsSection.className = "comments-section";
 
-const commentsTitle = document.createElement("h4");
-commentsTitle.textContent = "Comments";
+  const commentsTitle = document.createElement("h4");
+  commentsTitle.textContent = "Comments";
 
-const commentsList = document.createElement("div");
-commentsList.className = "comments-list";
+  const commentsList = document.createElement("div");
+  commentsList.className = "comments-list";
 
-const commentInput = document.createElement("input");
-commentInput.type = "text";
-commentInput.placeholder = "Write a comment...";
-commentInput.maxLength = 1000;
+  // Comment form
+  const commentForm = document.createElement("form");
 
-const commentForm = document.createElement("form");
+  const commentInput = document.createElement("input");
+  commentInput.type = "text";
+  commentInput.placeholder = "Write a comment...";
+  commentInput.maxLength = 1000;
+  commentInput.required = true;
 
-const commentButton = document.createElement("button");
-commentButton.type = "submit";
-commentButton.textContent = "Post";
+  const commentButton = document.createElement("button");
+  commentButton.type = "submit";
+  commentButton.textContent = "Post";
 
-commentForm.append(commentInput, commentButton);
+  commentForm.append(commentInput, commentButton);
 
-async function loadComments() {
-  commentsList.textContent = "Loading comments...";
+  // Load comments
+  async function loadComments() {
+    commentsList.textContent = "Loading comments...";
 
-  try {
-    const data = await api(`/api/videos/${v.id}/comments`);
+    try {
+      const data = await api(`/api/videos/${v.id}/comments`);
 
-    commentsList.replaceChildren();
+      commentsList.innerHTML = "";
 
-    if (!data.comments.length) {
-      commentsList.textContent = "No comments yet.";
-      return;
-    }
-
-    data.comments.forEach((c) => {
-  const item = document.createElement("div");
-  item.className = "comment-item";
-
-  const name = document.createElement("strong");
-  name.textContent =
-    c.display_name || c.username || "User";
-
-  const text = document.createElement("p");
-  text.textContent = c.content;
-
-  item.append(name, text);
-
-  if (c.is_mine) {
-    const deleteButton = document.createElement("button");
-    deleteButton.type = "button";
-    deleteButton.textContent = "Delete";
-
-    deleteButton.addEventListener("click", async () => {
-      if (!confirm("Delete this comment?")) return;
-
-      deleteButton.disabled = true;
-
-      try {
-        await api(`/api/comments/${c.id}`, {
-          method: "DELETE"
-        });
-
-        await loadComments();
-      } catch (e) {
-        alert(e.message);
-        deleteButton.disabled = false;
-      }
-    });
-
-    item.appendChild(deleteButton);
-  } else {
-    const reportSelect = document.createElement("select");
-
-    const reasons = [
-      "Select a reason",
-      "Spam",
-      "Harassment or bullying",
-      "Inappropriate content",
-      "Other"
-    ];
-
-    reasons.forEach((reason) => {
-      const option = document.createElement("option");
-      option.value = reason;
-      option.textContent = reason;
-      reportSelect.appendChild(option);
-    });
-
-    const reportButton = document.createElement("button");
-    reportButton.type = "button";
-    reportButton.textContent = "Report";
-
-    reportButton.addEventListener("click", async () => {
-      const reason = reportSelect.value;
-
-      if (reason === "Select a reason") {
-        alert("Please select a report reason.");
+      if (!data.comments || data.comments.length === 0) {
+        commentsList.textContent = "No comments yet.";
         return;
       }
 
-      reportButton.disabled = true;
+      data.comments.forEach((c) => {
+        const item = document.createElement("div");
+        item.className = "comment-item";
 
-      try {
-        await api(`/api/comments/${c.id}/report`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({ reason })
-        });
+        const author = document.createElement("strong");
+        author.textContent = c.username || "User";
 
-        alert("Comment reported successfully.");
-        reportSelect.disabled = true;
-        reportButton.textContent = "Reported";
-      } catch (e) {
-        alert(e.message);
-        reportButton.disabled = false;
-      }
-    });
+        const content = document.createElement("p");
+        content.textContent = c.content;
 
-    item.append(reportSelect, reportButton);
+        item.append(author, content);
+
+        // Delete own comment
+        if (c.is_mine) {
+          const deleteButton = document.createElement("button");
+          deleteButton.type = "button";
+          deleteButton.textContent = "Delete";
+
+          deleteButton.addEventListener("click", async () => {
+            if (!confirm("Delete this comment?")) return;
+
+            deleteButton.disabled = true;
+
+            try {
+              await api(`/api/comments/${c.id}`, {
+                method: "DELETE"
+              });
+
+              await loadComments();
+            } catch (err) {
+              alert(err.message);
+            } finally {
+              deleteButton.disabled = false;
+            }
+          });
+
+          item.append(deleteButton);
+        } else {
+          // Report comment
+          const reportSelect = document.createElement("select");
+
+          [
+            "Spam",
+            "Harassment or bullying",
+            "Inappropriate content",
+            "Other"
+          ].forEach((reason) => {
+            const option = document.createElement("option");
+            option.value = reason;
+            option.textContent = reason;
+            reportSelect.append(option);
+          });
+
+          const reportButton = document.createElement("button");
+          reportButton.type = "button";
+          reportButton.textContent = "Report";
+
+          reportButton.addEventListener("click", async () => {
+            reportButton.disabled = true;
+
+            try {
+              await api(`/api/comments/${c.id}/report`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  reason: reportSelect.value
+                })
+              });
+
+              alert("Comment reported successfully.");
+            } catch (err) {
+              alert(err.message);
+            } finally {
+              reportButton.disabled = false;
+            }
+          });
+
+          item.append(reportSelect, reportButton);
+        }
+
+        commentsList.append(item);
+      });
+    } catch (err) {
+      commentsList.textContent = err.message;
+    }
   }
 
-  commentsList.appendChild(item);
-});
+  // Post comment
+  commentForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-commentsSection.append(
-  commentsTitle,
-  commentsList,
-  commentForm
-);
+    const content = commentInput.value.trim();
+    if (!content) return;
 
-loadComments();
+    commentButton.disabled = true;
 
-info.append(title, by, likeButton, commentsSection);
-card.append(video, debug, info);
+    try {
+      await api(`/api/videos/${v.id}/comments`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ content })
+      });
 
-return card;
+      commentInput.value = "";
+      await loadComments();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      commentButton.disabled = false;
+    }
+  });
+
+  commentsSection.append(
+    commentsTitle,
+    commentsList,
+    commentForm
+  );
+
+  loadComments();
+
+  card.append(video, info, commentsSection);
+
+  return card;
 }
 async function loadVideos(target){target.innerHTML="";try{const data=await api("/api/videos");if(!data.videos.length){target.innerHTML='<div class="empty"><div class="empty-icon">▶</div><h3>No videos yet</h3><p>Be the first to share a video.</p></div>';return;}data.videos.forEach(v=>target.append(videoCard(v)));}catch(e){target.innerHTML=`<div class="empty">${e.message}</div>`;}}
 $("#uploadForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget;const button=form.querySelector("button");button.disabled=true;$("#uploadMessage").textContent="Uploading…";try{const data=await api("/api/videos",{method:"POST",body:new FormData(form)});$("#uploadMessage").textContent="Video uploaded successfully.";form.reset();showView("home");await loadVideos($("#videoFeed"));}catch(err){$("#uploadMessage").textContent=err.message;}finally{button.disabled=false;}});
