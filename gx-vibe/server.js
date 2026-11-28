@@ -104,30 +104,6 @@ async function auth(req, res, next) {
   }
 }
 
-async function optionalAuth(req, res, next) {
-  try {
-    const token = req.cookies.gxv_session;
-
-    if (!token) {
-      req.user = null;
-      return next();
-    }
-
-    const payload = jwt.verify(token, secret);
-
-    const result = await pool.query(
-      "SELECT id, username, display_name, is_admin FROM users WHERE id=$1",
-      [payload.sub]
-    );
-
-    req.user = result.rowCount ? result.rows[0] : null;
-    next();
-  } catch {
-    req.user = null;
-    next();
-  }
-}
-
 function requireAdmin(req, res, next) {
   if (!req.user || req.user.is_admin !== true) {
     return res.status(403).json({
@@ -137,19 +113,7 @@ function requireAdmin(req, res, next) {
 
   next();
 }
-    const token = req.cookies.gxv_session;
-    if (!token) return res.status(401).json({ error: "Please sign in." });
-    const payload = jwt.verify(token, secret);
-    const result = await pool.query(
-      "SELECT id, username, display_name, bio FROM users WHERE id=$1", [payload.sub]
-    );
-    if (!result.rowCount) return res.status(401).json({ error: "Session is no longer valid." });
-    req.user = result.rows[0];
-    next();
-  } catch {
-    return res.status(401).json({ error: "Please sign in again." });
-  }
-}
+    
 async function optionalAuth(req, res, next) {
   try {
     const token = req.cookies.gxv_session;
