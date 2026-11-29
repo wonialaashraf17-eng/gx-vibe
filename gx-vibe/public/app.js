@@ -289,7 +289,11 @@ async function loadAdminReports() {
       return;
     }
 
-    data.reports.forEach((report) => {
+    const filteredReports = data.reports.filter((report) => {
+  return adminReportFilter === "all" || report.status === adminReportFilter;
+});
+
+filteredReports.forEach((report) => {
       const item = document.createElement("div");
       item.className = "panel";
 
