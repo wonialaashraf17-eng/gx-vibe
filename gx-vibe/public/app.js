@@ -1,5 +1,16 @@
 const $ = (s) => document.querySelector(s);
 let adminReportFilter = "all";
+document.querySelectorAll(".report-filter").forEach((button) => {
+  button.addEventListener("click", () => {
+    adminReportFilter = button.dataset.status;
+
+    document.querySelectorAll(".report-filter").forEach((filter) => {
+      filter.classList.toggle("active", filter === button);
+    });
+
+    loadAdminReports();
+  });
+});
 const views = {
   home: $("#homeView"),
   watch: $("#watchView"),
