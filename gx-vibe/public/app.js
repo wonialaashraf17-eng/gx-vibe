@@ -292,6 +292,18 @@ async function loadAdminReports() {
 
   try {
     const data = await api("/api/admin/comment-reports");
+const reports = data.reports || [];
+
+$("#reportCountAll").textContent = reports.length;
+
+$("#reportCountPending").textContent =
+  reports.filter((r) => r.status === "pending").length;
+
+$("#reportCountDismissed").textContent =
+  reports.filter((r) => r.status === "dismissed").length;
+
+$("#reportCountRemoved").textContent =
+  reports.filter((r) => r.status === "removed").length;
 
     container.innerHTML = "";
 
