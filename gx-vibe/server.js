@@ -388,6 +388,69 @@ app.post("/api/comments/:commentId/report", auth, async (req, res) => {
     res.status(500).json({ error: "Could not report comment." });
   }
 });
+app.get("/api/admin/users/:id/moderation", auth, requireAdmin, async (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+
+    if (!Number.isSafeInteger(userId) || userId < 1) {
+      return res.status(400).json({ error: "Invalid user ID." });
+    }
+
+    const userResult = await pool.query(
+      `SELECT id, username, display_name
+       FROM users
+       WHERE id = $1`,
+      [userId]
+    );
+
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: "User not found." });
+    }
+
+    const warningsResult = await pool.query(
+      `SELECT
+         w.id,
+         w.reason,
+         w.created_at,
+         admin.username AS admin_username
+       FROM user_warnings w
+       JOIN users admin ON admin.id = w.admin_id
+       WHERE w.user_id = $1
+       ORDER BY w.created_at DESC`,
+      [userId]
+    );
+
+    const reportsResult = await pool.query(
+      `SELECT
+         cr.id AS report_id,
+         cr.reason,
+         cr.status,
+         cr.created_at,
+         cr.reviewed_at,
+         c.content AS comment_content
+       FROM comment_reports cr
+       LEFT JOIN comments c ON c.id = cr.comment_id
+       WHERE c.user_id = $1
+          OR cr.comment_id IN (
+            SELECT id FROM comments WHERE user_id = $1
+          )
+       ORDER BY cr.created_at DESC
+       LIMIT 100`,
+      [userId]
+    );
+
+    res.json({
+      user: userResult.rows[0],
+      warnings: warningsResult.rows,
+      reports: reportsResult.rows
+    });
+  } catch (e) {
+    console.error("Moderation profile error:", e);
+    res.status(500).json({
+      error: "Could not load moderation profile."
+    });
+  }
+});
 app.get("/api/admin/user-warnings", auth, requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(
