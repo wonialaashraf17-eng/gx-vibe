@@ -388,6 +388,32 @@ app.post("/api/comments/:commentId/report", auth, async (req, res) => {
     res.status(500).json({ error: "Could not report comment." });
   }
 });
+app.get("/api/admin/user-warnings", auth, requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+         w.id,
+         w.user_id,
+         w.admin_id,
+         w.reason,
+         w.created_at,
+         warned.username AS warned_username,
+         admin.username AS admin_username
+       FROM user_warnings w
+       JOIN users warned ON warned.id = w.user_id
+       JOIN users admin ON admin.id = w.admin_id
+       ORDER BY w.created_at DESC
+       LIMIT 100`
+    );
+
+    res.json({ warnings: result.rows });
+  } catch (e) {
+    console.error("Warning history error:", e);
+    res.status(500).json({
+      error: "Could not load warning history."
+    });
+  }
+});
 app.post("/api/admin/users/:id/warn", auth, requireAdmin, async (req, res) => {
   try {
     const userId = Number(req.params.id);
