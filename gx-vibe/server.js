@@ -453,6 +453,46 @@ app.post("/api/admin/comment-reports/:id/dismiss", auth, requireAdmin, async (re
     });
   }
 });
+app.post("/api/admin/comment-reports/:id/remove-comment", auth, requireAdmin, async (req, res) => {
+  try {
+    const reportId = Number(req.params.id);
+
+    if (!Number.isInteger(reportId) || reportId <= 0) {
+      return res.status(400).json({ error: "Invalid report ID." });
+    }
+
+    const report = await pool.query(
+      `SELECT comment_id
+       FROM comment_reports
+       WHERE id = $1
+         AND status = 'pending'`,
+      [reportId]
+    );
+
+    if (report.rows.length === 0) {
+      return res.status(404).json({
+        error: "Pending report not found."
+      });
+    }
+
+    const commentId = report.rows[0].comment_id;
+
+    await pool.query(
+      `DELETE FROM comments
+       WHERE id = $1`,
+      [commentId]
+    );
+
+    res.json({
+      message: "Reported comment removed successfully."
+    });
+  } catch (e) {
+    console.error("Remove reported comment error:", e);
+    res.status(500).json({
+      error: "Could not remove reported comment."
+    });
+  }
+});
 app.post("/api/videos/:id/like",
   (req, res, next) => {
     console.log("LIKE REQUEST RECEIVED", req.params.id);
