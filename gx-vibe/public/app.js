@@ -7,7 +7,8 @@ const views = {
   admin: $("#adminView")
 };
 let authMode = "register";
-function showView(name){Object.entries(views).forEach(([k,v])=>v.classList.toggle("hidden",k!==name));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.view===name));if(name==="watch")loadVideos($("#watchFeed"));}
+function showView(name){Object.entries(views).forEach(([k,v])=>v.classList.toggle("hidden",k!==name));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.view===name));if (name === "watch") loadVideos($("#watchFeed"));
+if (name === "admin") loadAdminReports();
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const dialog=$("#authDialog");
 $("#openAuth").addEventListener("click",()=>dialog.showModal());
@@ -258,5 +259,56 @@ function videoCard(v) {
 async function loadVideos(target){target.innerHTML="";try{const data=await api("/api/videos");if(!data.videos.length){target.innerHTML='<div class="empty"><div class="empty-icon">▶</div><h3>No videos yet</h3><p>Be the first to share a video.</p></div>';return;}data.videos.forEach(v=>target.append(videoCard(v)));}catch(e){target.innerHTML=`<div class="empty">${e.message}</div>`;}}
 $("#uploadForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget;const button=form.querySelector("button");button.disabled=true;$("#uploadMessage").textContent="Uploading…";try{const data=await api("/api/videos",{method:"POST",body:new FormData(form)});$("#uploadMessage").textContent="Video uploaded successfully.";form.reset();showView("home");await loadVideos($("#videoFeed"));}catch(err){$("#uploadMessage").textContent=err.message;}finally{button.disabled=false;}});
 $("#openSearch").addEventListener("click",()=>{const q=prompt("Search is being prepared. Enter a creator or video title to note what you want to find:");if(q)alert("Search feature will be added in a later milestone.");});
+async function loadAdminReports() {
+  const container = $("#adminReports");
+  container.textContent = "Loading reports...";
+
+  try {
+    const data = await api("/api/admin/comment-reports");
+
+    container.innerHTML = "";
+
+    if (!data.reports || data.reports.length === 0) {
+      container.textContent = "No reports found.";
+      return;
+    }
+
+    data.reports.forEach((report) => {
+      const item = document.createElement("div");
+      item.className = "panel";
+
+      const heading = document.createElement("h4");
+      heading.textContent = `Report #${report.report_id}`;
+
+      const comment = document.createElement("p");
+      comment.textContent = `Comment: ${report.comment_content}`;
+
+      const reason = document.createElement("p");
+      reason.textContent = `Reason: ${report.reason}`;
+
+      const author = document.createElement("p");
+      author.textContent = `Comment author: ${report.comment_author}`;
+
+      const reporter = document.createElement("p");
+      reporter.textContent = `Reported by: ${report.reporter_username}`;
+
+      const status = document.createElement("p");
+      status.textContent = `Status: ${report.status}`;
+
+      item.append(
+        heading,
+        comment,
+        reason,
+        author,
+        reporter,
+        status
+      );
+
+      container.append(item);
+    });
+  } catch (err) {
+    container.textContent = err.message;
+  }
+}
 loadVideos($("#videoFeed"));
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
