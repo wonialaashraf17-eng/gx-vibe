@@ -309,6 +309,31 @@ async function loadAdminReports() {
 
       const status = document.createElement("p");
       status.textContent = `Status: ${report.status}`;
+if (report.status === "pending") {
+  const dismissButton = document.createElement("button");
+  dismissButton.type = "button";
+  dismissButton.textContent = "Dismiss report";
+
+  dismissButton.addEventListener("click", async () => {
+    if (!confirm("Dismiss this report?")) return;
+
+    dismissButton.disabled = true;
+
+    try {
+      await api(`/api/admin/comment-reports/${report.report_id}/dismiss`, {
+        method: "POST"
+      });
+
+      await loadAdminReports();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      dismissButton.disabled = false;
+    }
+  });
+
+  item.append(dismissButton);
+}
 
       item.append(
         heading,
