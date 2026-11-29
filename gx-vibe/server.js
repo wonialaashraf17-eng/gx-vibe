@@ -403,7 +403,7 @@ app.get("/api/admin/comment-reports", auth, requireAdmin, async (req, res) => {
           comment_user.username AS comment_author,
           reporter.username AS reporter_username
        FROM comment_reports cr
-       JOIN comments c ON c.id = cr.comment_id
+       LEFT JOIN comments c ON c.id = cr.comment_id
        JOIN users comment_user ON comment_user.id = c.user_id
        JOIN users reporter ON reporter.id = cr.reporter_id
        ORDER BY cr.created_at DESC
