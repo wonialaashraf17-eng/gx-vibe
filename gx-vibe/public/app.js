@@ -7,7 +7,19 @@ const views = {
   admin: $("#adminView")
 };
 let authMode = "register";
-function showView(name){Object.entries(views).forEach(([k,v])=>v.classList.toggle("hidden",k!==name));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.view===name));if (name === "watch") loadVideos($("#watchFeed"));
+function showView(name) {
+  Object.entries(views).forEach(([key, view]) => {
+    view.classList.toggle("hidden", key !== name);
+  });
+
+  document.querySelectorAll(".tab").forEach((button) => {
+    button.classList.toggle("active", button.dataset.view === name);
+  });
+
+  if (name === "watch") {
+    loadVideos($("#watchFeed"));
+  }
+}
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const dialog=$("#authDialog");
 $("#openAuth").addEventListener("click",()=>dialog.showModal());
