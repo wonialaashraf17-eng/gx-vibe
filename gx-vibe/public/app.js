@@ -296,13 +296,13 @@ async function loadAdminReports() {
       heading.textContent = `Report #${report.report_id}`;
 
       const comment = document.createElement("p");
-      comment.textContent = `Comment: ${report.comment_content}`;
+      comment.textContent = `Comment: ${report.comment_content || "[Comment removed]"}`;
 
       const reason = document.createElement("p");
       reason.textContent = `Reason: ${report.reason}`;
 
       const author = document.createElement("p");
-      author.textContent = `Comment author: ${report.comment_author}`;
+      author.textContent = `Comment author: ${report.comment_author || "Unavailable"}`;
 
       const reporter = document.createElement("p");
       reporter.textContent = `Reported by: ${report.reporter_username}`;
