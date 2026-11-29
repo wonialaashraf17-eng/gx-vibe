@@ -334,7 +334,29 @@ if (report.status === "pending") {
 
   item.append(dismissButton);
 }
+const removeButton = document.createElement("button");
+removeButton.type = "button";
+removeButton.textContent = "Remove Comment";
 
+removeButton.addEventListener("click", async () => {
+  if (!confirm("Permanently remove this reported comment?")) return;
+
+  removeButton.disabled = true;
+
+  try {
+    await api(`/api/admin/comment-reports/${report.report_id}/remove-comment`, {
+      method: "POST"
+    });
+
+    await loadAdminReports();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    removeButton.disabled = false;
+  }
+});
+
+item.append(removeButton);
       item.append(
         heading,
         comment,
