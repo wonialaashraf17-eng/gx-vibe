@@ -452,8 +452,9 @@ app.post("/api/admin/comment-reports/:id/dismiss", auth, requireAdmin, async (re
       error: "Could not dismiss report."
     });
   }
-});
 app.post("/api/admin/comment-reports/:id/remove-comment", auth, requireAdmin, async (req, res) => {
+  const client = await pool.connect();
+
   try {
     const reportId = Number(req.params.id);
 
@@ -461,15 +462,19 @@ app.post("/api/admin/comment-reports/:id/remove-comment", auth, requireAdmin, as
       return res.status(400).json({ error: "Invalid report ID." });
     }
 
-    const report = await pool.query(
+    await client.query("BEGIN");
+
+    const report = await client.query(
       `SELECT comment_id
        FROM comment_reports
        WHERE id = $1
-         AND status = 'pending'`,
+         AND status = 'pending'
+       FOR UPDATE`,
       [reportId]
     );
 
     if (report.rows.length === 0) {
+      await client.query("ROLLBACK");
       return res.status(404).json({
         error: "Pending report not found."
       });
@@ -477,20 +482,35 @@ app.post("/api/admin/comment-reports/:id/remove-comment", auth, requireAdmin, as
 
     const commentId = report.rows[0].comment_id;
 
-    await pool.query(
-      `DELETE FROM comments
+    await client.query(
+      `UPDATE comment_reports
+       SET status = 'removed',
+           reviewed_at = NOW()
        WHERE id = $1`,
-      [commentId]
+      [reportId]
     );
 
+    if (commentId !== null) {
+      await client.query(
+        `DELETE FROM comments
+         WHERE id = $1`,
+        [commentId]
+      );
+    }
+
+    await client.query("COMMIT");
+
     res.json({
-      message: "Reported comment removed successfully."
+      message: "Reported comment removed and report history retained."
     });
   } catch (e) {
+    await client.query("ROLLBACK");
     console.error("Remove reported comment error:", e);
     res.status(500).json({
       error: "Could not remove reported comment."
     });
+  } finally {
+    client.release();
   }
 });
 app.post("/api/videos/:id/like",
