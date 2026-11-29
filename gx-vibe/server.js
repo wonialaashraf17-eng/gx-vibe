@@ -513,6 +513,7 @@ app.post("/api/admin/comment-reports/:id/remove-comment", auth, requireAdmin, as
     client.release();
   }
 });
+
 app.post("/api/videos/:id/like",
   (req, res, next) => {
     console.log("LIKE REQUEST RECEIVED", req.params.id);
