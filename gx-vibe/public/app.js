@@ -486,96 +486,131 @@ async function loadAdminWarnings() {
 }
 
 loadAdminWarnings();
-const moderationProfileForm = $("#moderationProfileForm");
+async function loadModerationProfile(userId) {
+  const container = $("#moderationProfile");
 
-if (moderationProfileForm) {
-  moderationProfileForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+  container.textContent = "Loading moderation profile...";
 
-    const userId = Number($("#moderationUserId").value);
-    const container = $("#moderationProfile");
+  try {
+    const data = await api(`/api/admin/users/${userId}/moderation`);
 
-    if (!Number.isSafeInteger(userId) || userId < 1) {
-      container.textContent = "Enter a valid user ID.";
-      return;
+    container.innerHTML = "";
+
+    const heading = document.createElement("h4");
+    heading.textContent =
+      `${data.user.username} (ID: ${data.user.id})`;
+
+    const warningHeading = document.createElement("h4");
+    warningHeading.textContent =
+      `Warnings (${data.warnings.length})`;
+
+    container.append(heading, warningHeading);
+
+    if (data.warnings.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "No warnings recorded.";
+      container.appendChild(empty);
     }
 
-    container.textContent = "Loading moderation profile...";
+    data.warnings.forEach((warning) => {
+      const card = document.createElement("div");
+      card.className = "report-card";
+
+      const reason = document.createElement("p");
+      reason.textContent = `Reason: ${warning.reason}`;
+
+      const admin = document.createElement("p");
+      admin.textContent = `Issued by: ${warning.admin_username}`;
+
+      const date = document.createElement("p");
+      date.textContent =
+        `Date: ${new Date(warning.created_at).toLocaleString()}`;
+
+      card.append(reason, admin, date);
+      container.appendChild(card);
+    });
+
+    const reportHeading = document.createElement("h4");
+    reportHeading.textContent =
+      `Reported Comments (${data.reports.length})`;
+
+    container.appendChild(reportHeading);
+
+    if (data.reports.length === 0) {
+      const empty = document.createElement("p");
+      empty.textContent = "No reports found.";
+      container.appendChild(empty);
+    }
+
+    data.reports.forEach((report) => {
+      const card = document.createElement("div");
+      card.className = "report-card";
+
+      const comment = document.createElement("p");
+      comment.textContent =
+        `Comment: ${report.comment_content || "[Comment unavailable]"}`;
+
+      const reason = document.createElement("p");
+      reason.textContent = `Report reason: ${report.reason}`;
+
+      const status = document.createElement("p");
+      status.textContent = `Status: ${report.status}`;
+
+      const date = document.createElement("p");
+      date.textContent =
+        `Date: ${new Date(report.created_at).toLocaleString()}`;
+
+      card.append(comment, reason, status, date);
+      container.appendChild(card);
+    });
+  } catch (err) {
+    container.textContent = err.message;
+  }
+}
+const adminUserSearchForm = $("#adminUserSearchForm");
+
+if (adminUserSearchForm) {
+  adminUserSearchForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const query = $("#adminUserSearch").value.trim();
+    const results = $("#adminUserSearchResults");
+
+    results.textContent = "Searching users...";
 
     try {
-      const data = await api(`/api/admin/users/${userId}/moderation`);
+      const data = await api(
+        `/api/admin/users/search?q=${encodeURIComponent(query)}`
+      );
 
-      container.innerHTML = "";
+      results.innerHTML = "";
 
-      const heading = document.createElement("h4");
-      heading.textContent =
-        `${data.user.username} (ID: ${data.user.id})`;
-
-      const warningHeading = document.createElement("h4");
-      warningHeading.textContent =
-        `Warnings (${data.warnings.length})`;
-
-      container.append(heading, warningHeading);
-
-      if (data.warnings.length === 0) {
-        const empty = document.createElement("p");
-        empty.textContent = "No warnings recorded.";
-        container.appendChild(empty);
+      if (!data.users.length) {
+        results.textContent = "No users found.";
+        return;
       }
 
-      data.warnings.forEach((warning) => {
+      data.users.forEach((user) => {
         const card = document.createElement("div");
         card.className = "report-card";
 
-        const reason = document.createElement("p");
-        reason.textContent = `Reason: ${warning.reason}`;
+        const details = document.createElement("p");
+        details.textContent =
+          `${user.username} (${user.display_name || user.username}) · ID: ${user.id}`;
 
-        const admin = document.createElement("p");
-        admin.textContent = `Issued by: ${warning.admin_username}`;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "View Moderation Profile";
 
-        const date = document.createElement("p");
-        date.textContent =
-          `Date: ${new Date(warning.created_at).toLocaleString()}`;
+        button.addEventListener("click", () => {
+  loadModerationProfile(user.id);
+});
 
-        card.append(reason, admin, date);
-        container.appendChild(card);
-      });
-
-      const reportHeading = document.createElement("h4");
-      reportHeading.textContent =
-        `Reported Comments (${data.reports.length})`;
-
-      container.appendChild(reportHeading);
-
-      if (data.reports.length === 0) {
-        const empty = document.createElement("p");
-        empty.textContent = "No reports found.";
-        container.appendChild(empty);
-      }
-
-      data.reports.forEach((report) => {
-        const card = document.createElement("div");
-        card.className = "report-card";
-
-        const comment = document.createElement("p");
-        comment.textContent =
-          `Comment: ${report.comment_content || "[Comment unavailable]"}`;
-
-        const reason = document.createElement("p");
-        reason.textContent = `Report reason: ${report.reason}`;
-
-        const status = document.createElement("p");
-        status.textContent = `Status: ${report.status}`;
-
-        const date = document.createElement("p");
-        date.textContent =
-          `Date: ${new Date(report.created_at).toLocaleString()}`;
-
-        card.append(comment, reason, status, date);
-        container.appendChild(card);
+        card.append(details, button);
+        results.appendChild(card);
       });
     } catch (err) {
-      container.textContent = err.message;
+      results.textContent = err.message;
     }
   });
 }
