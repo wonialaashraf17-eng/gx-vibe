@@ -400,5 +400,45 @@ item.append(removeButton);
     container.textContent = err.message;
   }
 }
+const warningForm = $("#warningForm");
+
+if (warningForm) {
+  warningForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const userId = Number($("#warningUserId").value);
+    const reason = $("#warningReason").value.trim();
+    const message = $("#warningMessage");
+    const button = warningForm.querySelector('button[type="submit"]');
+
+    if (!Number.isSafeInteger(userId) || userId <= 0 || !reason) {
+      message.textContent = "Enter a valid user ID and warning reason.";
+      return;
+    }
+
+    if (!confirm("Issue this warning to the selected user?")) {
+      return;
+    }
+
+    button.disabled = true;
+    message.textContent = "Submitting warning...";
+
+    try {
+      const result = await api(`/api/admin/users/${userId}/warn`, {
+        method: "POST",
+        body: JSON.stringify({ reason })
+      });
+
+      message.textContent =
+        result.message || "Warning issued successfully.";
+
+      warningForm.reset();
+    } catch (err) {
+      message.textContent = err.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
 loadVideos($("#videoFeed"));
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
