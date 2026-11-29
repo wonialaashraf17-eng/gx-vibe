@@ -388,6 +388,46 @@ app.post("/api/comments/:commentId/report", auth, async (req, res) => {
     res.status(500).json({ error: "Could not report comment." });
   }
 });
+app.post("/api/admin/users/:id/warn", auth, requireAdmin, async (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+    const reason = String(req.body.reason || "").trim();
+
+    if (!Number.isSafeInteger(userId) || userId < 1) {
+      return res.status(400).json({ error: "Invalid user ID." });
+    }
+
+    if (!reason || reason.length > 500) {
+      return res.status(400).json({
+        error: "Warning reason is required (maximum 500 characters)."
+      });
+    }
+
+    const user = await pool.query(
+      "SELECT id FROM users WHERE id = $1",
+      [userId]
+    );
+
+    if (user.rows.length === 0) {
+      return res.status(404).json({ error: "User not found." });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO user_warnings (user_id, admin_id, reason)
+       VALUES ($1, $2, $3)
+       RETURNING id, user_id, admin_id, reason, created_at`,
+      [userId, req.user.id, reason]
+    );
+
+    res.status(201).json({
+      message: "Warning issued successfully.",
+      warning: result.rows[0]
+    });
+  } catch (e) {
+    console.error("Issue warning error:", e);
+    res.status(500).json({ error: "Could not issue warning." });
+  }
+});
 app.get("/api/admin/comment-reports", auth, requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(
