@@ -388,6 +388,40 @@ app.post("/api/comments/:commentId/report", auth, async (req, res) => {
     res.status(500).json({ error: "Could not report comment." });
   }
 });
+app.get("/api/admin/users/search", auth, requireAdmin, async (req, res) => {
+  try {
+    const search = String(req.query.q || "").trim();
+
+    if (search.length < 2) {
+      return res.status(400).json({
+        error: "Enter at least 2 characters."
+      });
+    }
+
+    if (search.length > 50) {
+      return res.status(400).json({
+        error: "Search is too long."
+      });
+    }
+
+    const result = await pool.query(
+      `SELECT id, username, display_name
+       FROM users
+       WHERE username ILIKE $1
+          OR display_name ILIKE $1
+       ORDER BY username
+       LIMIT 20`,
+      [`%${search}%`]
+    );
+
+    res.json({ users: result.rows });
+  } catch (e) {
+    console.error("Admin user search error:", e);
+    res.status(500).json({
+      error: "Could not search users."
+    });
+  }
+});
 app.get("/api/admin/users/:id/moderation", auth, requireAdmin, async (req, res) => {
   try {
     const userId = Number(req.params.id);
