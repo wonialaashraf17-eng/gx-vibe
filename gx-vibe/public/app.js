@@ -8,7 +8,6 @@ const views = {
 };
 let authMode = "register";
 function showView(name){Object.entries(views).forEach(([k,v])=>v.classList.toggle("hidden",k!==name));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.view===name));if (name === "watch") loadVideos($("#watchFeed"));
-if (name === "admin") loadAdminReports();
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const dialog=$("#authDialog");
 $("#openAuth").addEventListener("click",()=>dialog.showModal());
