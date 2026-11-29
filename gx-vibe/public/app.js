@@ -486,5 +486,98 @@ async function loadAdminWarnings() {
 }
 
 loadAdminWarnings();
+const moderationProfileForm = $("#moderationProfileForm");
+
+if (moderationProfileForm) {
+  moderationProfileForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const userId = Number($("#moderationUserId").value);
+    const container = $("#moderationProfile");
+
+    if (!Number.isSafeInteger(userId) || userId < 1) {
+      container.textContent = "Enter a valid user ID.";
+      return;
+    }
+
+    container.textContent = "Loading moderation profile...";
+
+    try {
+      const data = await api(`/api/admin/users/${userId}/moderation`);
+
+      container.innerHTML = "";
+
+      const heading = document.createElement("h4");
+      heading.textContent =
+        `${data.user.username} (ID: ${data.user.id})`;
+
+      const warningHeading = document.createElement("h4");
+      warningHeading.textContent =
+        `Warnings (${data.warnings.length})`;
+
+      container.append(heading, warningHeading);
+
+      if (data.warnings.length === 0) {
+        const empty = document.createElement("p");
+        empty.textContent = "No warnings recorded.";
+        container.appendChild(empty);
+      }
+
+      data.warnings.forEach((warning) => {
+        const card = document.createElement("div");
+        card.className = "report-card";
+
+        const reason = document.createElement("p");
+        reason.textContent = `Reason: ${warning.reason}`;
+
+        const admin = document.createElement("p");
+        admin.textContent = `Issued by: ${warning.admin_username}`;
+
+        const date = document.createElement("p");
+        date.textContent =
+          `Date: ${new Date(warning.created_at).toLocaleString()}`;
+
+        card.append(reason, admin, date);
+        container.appendChild(card);
+      });
+
+      const reportHeading = document.createElement("h4");
+      reportHeading.textContent =
+        `Reported Comments (${data.reports.length})`;
+
+      container.appendChild(reportHeading);
+
+      if (data.reports.length === 0) {
+        const empty = document.createElement("p");
+        empty.textContent = "No reports found.";
+        container.appendChild(empty);
+      }
+
+      data.reports.forEach((report) => {
+        const card = document.createElement("div");
+        card.className = "report-card";
+
+        const comment = document.createElement("p");
+        comment.textContent =
+          `Comment: ${report.comment_content || "[Comment unavailable]"}`;
+
+        const reason = document.createElement("p");
+        reason.textContent = `Report reason: ${report.reason}`;
+
+        const status = document.createElement("p");
+        status.textContent = `Status: ${report.status}`;
+
+        const date = document.createElement("p");
+        date.textContent =
+          `Date: ${new Date(report.created_at).toLocaleString()}`;
+
+        card.append(comment, reason, status, date);
+        container.appendChild(card);
+      });
+    } catch (err) {
+      container.textContent = err.message;
+    }
+  });
+}
 loadVideos($("#videoFeed"));
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
