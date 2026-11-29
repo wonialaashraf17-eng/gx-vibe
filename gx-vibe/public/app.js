@@ -443,5 +443,48 @@ if (warningForm) {
     }
   });
 }
+async function loadAdminWarnings() {
+  const container = $("#adminWarnings");
+
+  if (!container) return;
+
+  container.textContent = "Loading warnings...";
+
+  try {
+    const data = await api("/api/admin/user-warnings");
+    const warnings = data.warnings || [];
+
+    container.innerHTML = "";
+
+    if (warnings.length === 0) {
+      container.textContent = "No warnings have been issued yet.";
+      return;
+    }
+
+    warnings.forEach((warning) => {
+      const card = document.createElement("div");
+      card.className = "report-card";
+
+      const user = document.createElement("p");
+      user.textContent = `User: ${warning.warned_username} (ID: ${warning.user_id})`;
+
+      const reason = document.createElement("p");
+      reason.textContent = `Reason: ${warning.reason}`;
+
+      const admin = document.createElement("p");
+      admin.textContent = `Issued by: ${warning.admin_username}`;
+
+      const date = document.createElement("p");
+      date.textContent = `Date: ${new Date(warning.created_at).toLocaleString()}`;
+
+      card.append(user, reason, admin, date);
+      container.appendChild(card);
+    });
+  } catch (err) {
+    container.textContent = err.message;
+  }
+}
+
+loadAdminWarnings();
 loadVideos($("#videoFeed"));
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
