@@ -117,6 +117,33 @@
     <p>Loading reports...</p>
   </div>
 </div>
+<div class="panel">
+  <h3>Issue User Warning</h3>
+  <p class="muted">Record a moderator warning for a user.</p>
+
+  <form id="warningForm">
+    <label for="warningUserId">User ID</label>
+    <input
+      id="warningUserId"
+      type="number"
+      min="1"
+      required
+      placeholder="Enter user ID"
+    />
+
+    <label for="warningReason">Reason</label>
+    <textarea
+      id="warningReason"
+      required
+      maxlength="500"
+      placeholder="Explain why this warning is being issued"
+    ></textarea>
+
+    <button type="submit">Issue Warning</button>
+  </form>
+
+  <p id="warningMessage" class="muted"></p>
+</div>
 </section>
   </main>
   <footer><span>GX Vibe</span><span>Make it. Share it. Vibe.</span></footer>
