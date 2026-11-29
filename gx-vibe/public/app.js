@@ -425,9 +425,12 @@ if (warningForm) {
 
     try {
       const result = await api(`/api/admin/users/${userId}/warn`, {
-        method: "POST",
-        body: JSON.stringify({ reason })
-      });
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json"
+  },
+  body: JSON.stringify({ reason })
+});
 
       message.textContent =
         result.message || "Warning issued successfully.";
