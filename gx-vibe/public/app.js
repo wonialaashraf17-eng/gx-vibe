@@ -19,6 +19,10 @@ function showView(name) {
   if (name === "watch") {
     loadVideos($("#watchFeed"));
   }
+
+if (name === "admin") {
+  loadAdminReports();
+}
 }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const dialog=$("#authDialog");
