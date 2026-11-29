@@ -26,3 +26,34 @@
 .report-filter:hover {
   opacity: 0.85;
 }
+.moderation-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.moderation-stat {
+  padding: 16px;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 16px;
+  background: var(--panel-bg, transparent);
+}
+
+.moderation-stat h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  opacity: 0.8;
+}
+
+.moderation-stat p {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+@media (min-width: 600px) {
+  .moderation-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
