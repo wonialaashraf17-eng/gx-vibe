@@ -418,6 +418,41 @@ app.get("/api/admin/comment-reports", auth, requireAdmin, async (req, res) => {
     });
   }
 });
+app.post("/api/admin/comment-reports/:id/dismiss", auth, requireAdmin, async (req, res) => {
+  try {
+    const reportId = Number(req.params.id);
+
+    if (!Number.isInteger(reportId) || reportId <= 0) {
+      return res.status(400).json({ error: "Invalid report ID." });
+    }
+
+    const result = await pool.query(
+      `UPDATE comment_reports
+       SET status = 'dismissed',
+           reviewed_at = NOW()
+       WHERE id = $1
+         AND status = 'pending'
+       RETURNING id, status, reviewed_at`,
+      [reportId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: "Pending report not found."
+      });
+    }
+
+    res.json({
+      message: "Report dismissed successfully.",
+      report: result.rows[0]
+    });
+  } catch (e) {
+    console.error("Dismiss report error:", e);
+    res.status(500).json({
+      error: "Could not dismiss report."
+    });
+  }
+});
 app.post("/api/videos/:id/like",
   (req, res, next) => {
     console.log("LIKE REQUEST RECEIVED", req.params.id);
