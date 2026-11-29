@@ -516,10 +516,6 @@ app.post("/api/admin/comment-reports/:id/remove-comment", auth, requireAdmin, as
 });
 
 app.post("/api/videos/:id/like",
-  (req, res, next) => {
-    console.log("LIKE REQUEST RECEIVED", req.params.id);
-    next();
-  },
   auth,
   async (req, res) => {
     try {
@@ -537,18 +533,33 @@ app.post("/api/videos/:id/like",
         [req.user.id, videoId]
       );
 
-      if (result.rowCount) {
-        return res.json({ liked: true });
+      let liked;
+
+      if (result.rowCount > 0) {
+        liked = true;
+      } else {
+        await pool.query(
+          `DELETE FROM video_likes
+           WHERE user_id = $1 AND video_id = $2`,
+          [req.user.id, videoId]
+        );
+
+        liked = false;
       }
 
-      await pool.query(
-        "DELETE FROM video_likes WHERE user_id=$1 AND video_id=$2",
-        [req.user.id, videoId]
+      const countResult = await pool.query(
+        `SELECT COUNT(*)::int AS like_count
+         FROM video_likes
+         WHERE video_id = $1`,
+        [videoId]
       );
 
-      res.json({ liked: false });
+      res.json({
+        liked,
+        like_count: countResult.rows[0].like_count
+      });
     } catch (e) {
-      console.error(e);
+      console.error("Like update error:", e);
       res.status(500).json({ error: "Could not update like." });
     }
   }
