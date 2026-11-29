@@ -152,6 +152,27 @@
     <p>Loading warnings...</p>
   </div>
 </div>
+<div class="panel">
+  <h3>User Moderation Profile</h3>
+  <p class="muted">Review a user's warnings and reported comments.</p>
+
+  <form id="moderationProfileForm">
+    <label for="moderationUserId">User ID</label>
+    <input
+      id="moderationUserId"
+      type="number"
+      min="1"
+      required
+      placeholder="Enter user ID"
+    />
+
+    <button type="submit">View Profile</button>
+  </form>
+
+  <div id="moderationProfile">
+    <p class="muted">Enter a user ID to view their moderation history.</p>
+  </div>
+</div>
 </section>
   </main>
   <footer><span>GX Vibe</span><span>Make it. Share it. Vibe.</span></footer>
