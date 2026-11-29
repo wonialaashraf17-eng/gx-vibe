@@ -452,6 +452,7 @@ app.post("/api/admin/comment-reports/:id/dismiss", auth, requireAdmin, async (re
       error: "Could not dismiss report."
     });
   }
+});
 app.post("/api/admin/comment-reports/:id/remove-comment", auth, requireAdmin, async (req, res) => {
   const client = await pool.connect();
 
