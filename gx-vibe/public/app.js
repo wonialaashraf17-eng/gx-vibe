@@ -1,4 +1,5 @@
 const $ = (s) => document.querySelector(s);
+let adminReportFilter = "all";
 const views = {
   home: $("#homeView"),
   watch: $("#watchView"),
