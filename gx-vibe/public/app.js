@@ -584,6 +584,62 @@ document.getElementById("resetAuditFilters")
 
     loadAuditLogs();
   });
+document.getElementById("exportAuditLogs")
+  .addEventListener("click", async () => {
+    const params = new URLSearchParams();
+
+    const actionType =
+      document.getElementById("auditActionFilter").value;
+
+    const adminUsername =
+      document.getElementById("auditAdminFilter").value.trim();
+
+    const targetUsername =
+      document.getElementById("auditTargetFilter").value.trim();
+
+    const fromDate =
+      document.getElementById("auditFromDate").value;
+
+    const toDate =
+      document.getElementById("auditToDate").value;
+
+    if (actionType) params.set("actionType", actionType);
+    if (adminUsername) params.set("adminUsername", adminUsername);
+    if (targetUsername) params.set("targetUsername", targetUsername);
+    if (fromDate) params.set("fromDate", fromDate);
+    if (toDate) params.set("toDate", toDate);
+
+    const query = params.toString();
+
+    const exportUrl =
+      `/api/admin/audit-logs/export${query ? `?${query}` : ""}`;
+
+    try {
+      const response = await fetch(exportUrl, {
+        credentials: "include"
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || "Export failed.");
+      }
+
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "gx-vibe-audit-logs.csv";
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      alert(e.message || "Could not export audit logs.");
+    }
+  });
 async function loadSuspensionHistory(userId) {
   const box = $("#suspensionHistory");
   const suspendButton = $("#suspensionForm button[type='submit']");
