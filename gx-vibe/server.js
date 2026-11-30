@@ -925,6 +925,15 @@ app.post("/api/admin/comment-reports/:id/remove-comment", auth, requireAdmin, as
     }
 
     await client.query("COMMIT");
+await recordModerationAction({
+  adminId: req.user.id,
+  actionType: "comment_report_removed",
+  reason: "Reported comment removed",
+  details: {
+    reportId: reportId,
+    commentId: commentId
+  }
+});
 
     res.json({
       message: "Reported comment removed and report history retained."
