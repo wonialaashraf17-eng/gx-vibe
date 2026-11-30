@@ -486,8 +486,64 @@ async function loadAdminWarnings() {
 }
 
 loadAdminWarnings();
+async function loadSuspensionHistory(userId) {
+  const box = $("#suspensionHistory");
+  const suspendButton = $("#suspensionForm button[type='submit']");
+  const unsuspendButton = $("#unsuspendButton");
+
+  box.innerHTML = "<p>Loading suspension history...</p>";
+
+  try {
+    const result = await api(`/api/admin/users/${userId}/suspensions`);
+
+    box.innerHTML = "";
+
+    const active = result.suspensions.find(
+      s => !s.revoked_at && (!s.expires_at || new Date(s.expires_at) > new Date())
+    );
+
+    unsuspendButton.classList.toggle("hidden", !active);
+    suspendButton.disabled = !!active;
+
+    if (!result.suspensions.length) {
+      box.innerHTML = "<p>No suspension history.</p>";
+      return;
+    }
+
+    result.suspensions.forEach(s => {
+      const item = document.createElement("div");
+      item.className = "panel";
+
+      const status = s.revoked_at
+        ? "Revoked"
+        : s.expires_at && new Date(s.expires_at) <= new Date()
+          ? "Expired"
+          : "Active";
+
+      item.innerHTML = `
+        <p><strong>Status:</strong> ${status}</p>
+        <p><strong>Reason:</strong> ${escapeHtml(s.reason)}</p>
+        <p><strong>Issued by:</strong> ${escapeHtml(s.issued_by)}</p>
+        <p><strong>Issued:</strong> ${new Date(s.suspended_at).toLocaleString()}</p>
+        <p><strong>Expires:</strong> ${s.expires_at ? new Date(s.expires_at).toLocaleString() : "Never"}</p>
+        ${s.revoked_at ? `<p><strong>Revoked:</strong> ${new Date(s.revoked_at).toLocaleString()}</p>` : ""}
+        ${s.revoked_by_username ? `<p><strong>Revoked by:</strong> ${escapeHtml(s.revoked_by_username)}</p>` : ""}
+      `;
+
+      box.appendChild(item);
+    });
+  } catch (error) {
+    box.innerHTML = "<p>Could not load suspension history.</p>";
+  }
+}
 async function loadModerationProfile(userId) {
   const container = $("#moderationProfile");
+$("#suspensionUserId").value = userId;
+$("#suspensionReason").value = "";
+$("#suspensionExpiry").value = "";
+$("#suspensionMessage").textContent = "";
+
+loadSuspensionHistory(userId);
 
   container.textContent = "Loading moderation profile...";
 
