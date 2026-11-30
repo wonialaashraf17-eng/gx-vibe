@@ -784,6 +784,16 @@ app.post("/api/admin/users/:id/warn", auth, requireAdmin, async (req, res) => {
       [userId, req.user.id, reason]
     );
 
+        await recordModerationAction({
+      adminId: req.user.id,
+      targetUserId: userId,
+      actionType: "user_warning_issued",
+      reason: reason,
+      details: {
+        warningId: result.rows[0].id
+      }
+    });
+
     res.status(201).json({
       message: "Warning issued successfully.",
       warning: result.rows[0]
