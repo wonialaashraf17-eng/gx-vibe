@@ -857,6 +857,16 @@ app.post("/api/admin/comment-reports/:id/dismiss", auth, requireAdmin, async (re
       });
     }
 
+       await recordModerationAction({
+      adminId: req.user.id,
+      actionType: "comment_report_dismissed",
+      reason: "Report dismissed",
+      details: {
+        reportId: result.rows[0].id,
+        reportStatus: result.rows[0].status
+      }
+    });
+
     res.json({
       message: "Report dismissed successfully.",
       report: result.rows[0]
