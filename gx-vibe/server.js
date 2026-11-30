@@ -919,6 +919,11 @@ app.post("/api/admin/users/:id/warn", auth, requireAdmin, async (req, res) => {
     if (!Number.isSafeInteger(userId) || userId < 1) {
       return res.status(400).json({ error: "Invalid user ID." });
     }
+if (userId === req.user.id) {
+  return res.status(400).json({
+    error: "You cannot issue a warning to your own account."
+  });
+}
 
     if (!reason || reason.length > 500) {
       return res.status(400).json({
