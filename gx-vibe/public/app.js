@@ -623,6 +623,53 @@ loadSuspensionHistory(userId);
     container.textContent = err.message;
   }
 }
+const adminUserSearchForm = $("#adminUserSearchForm");
+
+if (adminUserSearchForm) {
+  adminUserSearchForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const query = $("#adminUserSearch").value.trim();
+    const results = $("#adminUserSearchResults");
+
+    results.textContent = "Searching users...";
+
+    try {
+      const data = await api(
+        `/api/admin/users/search?q=${encodeURIComponent(query)}`
+      );
+
+      results.innerHTML = "";
+
+      if (!data.users.length) {
+        results.textContent = "No users found.";
+        return;
+      }
+
+      data.users.forEach((user) => {
+        const card = document.createElement("div");
+        card.className = "report-card";
+
+        const details = document.createElement("p");
+        details.textContent =
+          `${user.username} (${user.display_name || user.username}) · ID: ${user.id}`;
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = "View Moderation Profile";
+
+        button.addEventListener("click", () => {
+          loadModerationProfile(user.id);
+        });
+
+        card.append(details, button);
+        results.appendChild(card);
+      });
+    } catch (err) {
+      results.textContent = err.message;
+    }
+  });
+}
 const suspensionForm = $("#suspensionForm");
 
 if (suspensionForm) {
