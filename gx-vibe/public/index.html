@@ -232,9 +232,47 @@
     Track administrator moderation actions.
   </p>
 
+  <div class="audit-filters">
+
+  <label for="auditActionFilter">Action Type</label>
+  <select id="auditActionFilter">
+    <option value="">All actions</option>
+    <option value="user_warning_issued">Warning issued</option>
+    <option value="account_suspended">Account suspended</option>
+    <option value="suspension_revoked">Suspension revoked</option>
+    <option value="comment_report_dismissed">Report dismissed</option>
+    <option value="comment_report_removed">Comment removed</option>
+  </select>
+
+  <label for="auditAdminFilter">Admin Username</label>
+  <input
+    type="text"
+    id="auditAdminFilter"
+    placeholder="Filter by admin username"
+  >
+
+  <label for="auditTargetFilter">Target Username</label>
+  <input
+    type="text"
+    id="auditTargetFilter"
+    placeholder="Filter by target username"
+  >
+
+  <label for="auditFromDate">From Date</label>
+  <input type="date" id="auditFromDate">
+
+  <label for="auditToDate">To Date</label>
+  <input type="date" id="auditToDate">
+
   <button type="button" id="loadAuditLogs">
-    Refresh Audit Log
+    Apply Filters
   </button>
+
+  <button type="button" id="resetAuditFilters">
+    Reset Filters
+  </button>
+
+</div>
 
   <div id="adminAuditLogs">
     <p class="muted">Tap Refresh Audit Log to load records.</p>
