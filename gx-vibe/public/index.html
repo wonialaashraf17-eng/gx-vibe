@@ -176,6 +176,56 @@
     <p class="muted">Enter a user ID to view their moderation history.</p>
   </div>
 </div>
+<div class="panel" id="suspensionPanel">
+  <h3>Account Suspension</h3>
+
+  <form id="suspensionForm">
+    <input
+      type="hidden"
+      id="suspensionUserId"
+    >
+
+    <label for="suspensionReason">
+      Suspension Reason
+    </label>
+
+    <textarea
+      id="suspensionReason"
+      maxlength="500"
+      placeholder="Explain why this account is being suspended..."
+      required
+    ></textarea>
+
+    <label for="suspensionExpiry">
+      Expiry (optional)
+    </label>
+
+    <input
+      type="datetime-local"
+      id="suspensionExpiry"
+    >
+
+    <button type="submit">
+      Suspend Account
+    </button>
+
+    <p id="suspensionMessage"></p>
+  </form>
+
+  <button
+    type="button"
+    id="unsuspendButton"
+    class="hidden"
+  >
+    Revoke Suspension
+  </button>
+
+  <h4>Suspension History</h4>
+
+  <div id="suspensionHistory">
+    <p class="muted">Select a user to view suspension history.</p>
+  </div>
+</div>
 </section>
   </main>
   <footer><span>GX Vibe</span><span>Make it. Share it. Vibe.</span></footer>
