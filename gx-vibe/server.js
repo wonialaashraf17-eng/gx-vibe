@@ -347,6 +347,11 @@ app.post("/api/admin/users/:id/suspend", auth, requireAdmin, async (req, res) =>
     if (!Number.isInteger(userId) || userId <= 0) {
       return res.status(400).json({ error: "Invalid user ID." });
     }
+if (userId === req.user.id) {
+  return res.status(400).json({
+    error: "You cannot suspend your own account."
+  });
+}
 
     if (!reason) {
       return res.status(400).json({ error: "A suspension reason is required." });
