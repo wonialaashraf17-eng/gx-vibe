@@ -1,3 +1,27 @@
+async function recordModerationAction({
+  adminId,
+  targetUserId = null,
+  actionType,
+  reason = null,
+  details = {}
+}) {
+  try {
+    await pool.query(
+      `INSERT INTO moderation_audit_logs
+       (admin_id, target_user_id, action_type, reason, details)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        adminId,
+        targetUserId,
+        actionType,
+        reason,
+        JSON.stringify(details)
+      ]
+    );
+  } catch (err) {
+    console.error("Moderation audit log error:", err);
+  }
+}
 require("dotenv").config();
 const express = require("express");
 const { rateLimit } = require("express-rate-limit");
