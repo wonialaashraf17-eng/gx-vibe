@@ -839,6 +839,11 @@ if (suspensionForm) {
       message.textContent = "Select a user and enter a reason.";
       return;
     }
+if (!confirm("Are you sure you want to suspend this user's account?")) {
+  return;
+}
+const submitButton = suspensionForm.querySelector('button[type="submit"]');
+submitButton.disabled = true;
 
     const payload = {
       reason,
@@ -859,8 +864,10 @@ if (suspensionForm) {
       message.textContent = result.message;
       await loadSuspensionHistory(userId);
     } catch (err) {
-      message.textContent = err.message;
-    }
+  message.textContent = err.message;
+} finally {
+  submitButton.disabled = false;
+}
   });
 }
 const unsuspendButton = $("#unsuspendButton");
