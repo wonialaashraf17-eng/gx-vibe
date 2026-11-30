@@ -217,6 +217,17 @@ app.post("/api/admin/users/:id/suspend", auth, requireAdmin, async (req, res) =>
       [userId, req.user.id, reason, expiresAt]
     );
 
+        await recordModerationAction({
+      adminId: req.user.id,
+      targetUserId: userId,
+      actionType: "account_suspended",
+      reason: reason,
+      details: {
+        suspensionId: result.rows[0].id,
+        expiresAt: result.rows[0].expires_at
+      }
+    });
+
     res.status(201).json({
       message: "Account suspended successfully.",
       suspension: result.rows[0]
