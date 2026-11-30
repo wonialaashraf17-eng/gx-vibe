@@ -156,6 +156,30 @@ function requireAdmin(req, res, next) {
 
   next();
 }
+app.get("/api/admin/audit-logs", auth, requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT
+          a.id,
+          admin.username AS admin_username,
+          target.username AS target_username,
+          a.action_type,
+          a.reason,
+          a.details,
+          a.created_at
+       FROM moderation_audit_logs a
+       LEFT JOIN users admin ON admin.id = a.admin_id
+       LEFT JOIN users target ON target.id = a.target_user_id
+       ORDER BY a.created_at DESC
+       LIMIT 50`
+    );
+
+    res.json({ logs: result.rows });
+  } catch (e) {
+    console.error("Audit log loading error:", e);
+    res.status(500).json({ error: "Could not load moderation audit logs." });
+  }
+});
 app.post("/api/admin/users/:id/suspend", auth, requireAdmin, async (req, res) => {
   try {
     const userId = Number(req.params.id);
