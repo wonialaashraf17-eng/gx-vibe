@@ -661,6 +661,51 @@ if (adminUserSearchForm) {
         button.addEventListener("click", () => {
   loadModerationProfile(user.id);
 });
+const suspensionForm = $("#suspensionForm");
+
+if (suspensionForm) {
+  suspensionForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const userId = $("#suspensionUserId").value;
+    const reason = $("#suspensionReason").value.trim();
+    const expiry = $("#suspensionExpiry").value;
+    const message = $("#suspensionMessage");
+
+    if (!userId) {
+      message.textContent = "Select a user first.";
+      return;
+    }
+
+    if (!reason) {
+      message.textContent = "A suspension reason is required.";
+      return;
+    }
+
+    const payload = {
+      reason,
+      expiresAt: expiry ? new Date(expiry).toISOString() : null
+    };
+
+    message.textContent = "Submitting suspension...";
+
+    try {
+      const result = await api(`/api/admin/users/${userId}/suspend`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(payload)
+      });
+
+      message.textContent = result.message;
+
+      await loadSuspensionHistory(userId);
+    } catch (err) {
+      message.textContent = err.message;
+    }
+  });
+}
 
         card.append(details, button);
         results.appendChild(card);
