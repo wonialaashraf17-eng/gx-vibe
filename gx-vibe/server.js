@@ -226,6 +226,118 @@ app.get("/api/admin/audit-logs", auth, requireAdmin, async (req, res) => {
     });
   }
 });
+app.get("/api/admin/audit-logs/export", auth, requireAdmin, async (req, res) => {
+  try {
+    const {
+      actionType,
+      adminUsername,
+      targetUsername,
+      fromDate,
+      toDate
+    } = req.query;
+
+    const conditions = [];
+    const values = [];
+
+    if (actionType) {
+      values.push(actionType);
+      conditions.push(`a.action_type = $${values.length}`);
+    }
+
+    if (adminUsername) {
+      values.push(`%${adminUsername}%`);
+      conditions.push(`admin.username ILIKE $${values.length}`);
+    }
+
+    if (targetUsername) {
+      values.push(`%${targetUsername}%`);
+      conditions.push(`target.username ILIKE $${values.length}`);
+    }
+
+    if (fromDate) {
+      values.push(fromDate);
+      conditions.push(`a.created_at >= $${values.length}::date`);
+    }
+
+    if (toDate) {
+      values.push(toDate);
+      conditions.push(
+        `a.created_at < ($${values.length}::date + INTERVAL '1 day')`
+      );
+    }
+
+    const whereClause = conditions.length
+      ? `WHERE ${conditions.join(" AND ")}`
+      : "";
+
+    const result = await pool.query(
+      `SELECT
+          a.id,
+          admin.username AS admin_username,
+          target.username AS target_username,
+          a.action_type,
+          a.reason,
+          a.details,
+          a.created_at
+       FROM moderation_audit_logs a
+       LEFT JOIN users admin ON admin.id = a.admin_id
+       LEFT JOIN users target ON target.id = a.target_user_id
+       ${whereClause}
+       ORDER BY a.created_at DESC
+       LIMIT 5000`,
+      values
+    );
+
+    const columns = [
+      "ID",
+      "Admin",
+      "Target",
+      "Action",
+      "Reason",
+      "Details",
+      "Date"
+    ];
+
+    function csvCell(value) {
+      let text = value == null ? "" : String(value);
+
+      // Prevent spreadsheet formula injection.
+      if (/^[\s]*[=+\-@]/.test(text)) {
+        text = "'" + text;
+      }
+
+      return `"${text.replace(/"/g, '""')}"`;
+    }
+
+    const rows = result.rows.map(log => [
+      log.id,
+      log.admin_username || "Unknown",
+      log.target_username || "Deleted user",
+      log.action_type,
+      log.reason || "",
+      JSON.stringify(log.details || {}),
+      new Date(log.created_at).toISOString()
+    ]);
+
+    const csv = [
+      columns.map(csvCell).join(","),
+      ...rows.map(row => row.map(csvCell).join(","))
+    ].join("\r\n");
+
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="gx-vibe-audit-logs.csv"'
+    );
+
+    res.send("\uFEFF" + csv);
+  } catch (e) {
+    console.error("Audit log export error:", e);
+    res.status(500).json({
+      error: "Could not export audit logs."
+    });
+  }
+});
 app.post("/api/admin/users/:id/suspend", auth, requireAdmin, async (req, res) => {
   try {
     const userId = Number(req.params.id);
