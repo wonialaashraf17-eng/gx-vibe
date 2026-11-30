@@ -85,15 +85,34 @@ async function auth(req, res, next) {
     const payload = jwt.verify(token, secret);
 
     const result = await pool.query(
-      "SELECT id, username, display_name, bio, is_admin FROM users WHERE id=$1",
-      [payload.sub]
-    );
+  `SELECT
+     id,
+     username,
+     display_name,
+     bio,
+     is_admin,
+     EXISTS (
+       SELECT 1
+       FROM account_suspensions s
+       WHERE s.user_id = users.id
+         AND s.revoked_at IS NULL
+         AND (s.expires_at IS NULL OR s.expires_at > NOW())
+     ) AS suspended
+   FROM users
+   WHERE id = $1`,
+  [payload.sub]
+);
 
     if (!result.rowCount) {
       return res.status(401).json({
         error: "Session is no longer valid."
       });
     }
+if (result.rows[0].suspended && !result.rows[0].is_admin) {
+  return res.status(403).json({
+    error: "Your account is temporarily suspended."
+  });
+}
 
     req.user = result.rows[0];
     next();
@@ -189,13 +208,31 @@ app.post("/api/auth/login", loginLimiter, async (req, res) => {
   try {
     const login = cleanText(req.body.login, 255).toLowerCase();
     const result = await pool.query(
-      "SELECT id,username,display_name,bio,password_hash FROM users WHERE username=$1 OR email=$1", [login]
+      "SELECT id,username,display_name,bio,password_hash,is_admin FROM users WHERE username=$1 OR email=$1", [login]
     );
     if (!result.rowCount || !(await bcrypt.compare(String(req.body.password || ""), result.rows[0].password_hash))) {
       return res.status(401).json({ error: "Incorrect username/email or password." });
     }
     const user = result.rows[0];
-    setAuthCookie(res, makeToken(user));
+
+const suspensionCheck = await pool.query(
+  `SELECT EXISTS (
+     SELECT 1
+     FROM account_suspensions
+     WHERE user_id = $1
+       AND revoked_at IS NULL
+       AND (expires_at IS NULL OR expires_at > NOW())
+   ) AS suspended`,
+  [user.id]
+);
+
+if (suspensionCheck.rows[0].suspended && !user.is_admin) {
+  return res.status(403).json({
+    error: "Your account is temporarily suspended."
+  });
+}
+
+setAuthCookie(res, makeToken(user));
     delete user.password_hash;
     res.json({ user });
   } catch (e) { console.error(e); res.status(500).json({ error: "Could not sign in." }); }
