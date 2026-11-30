@@ -706,6 +706,40 @@ if (suspensionForm) {
     }
   });
 }
+const unsuspendButton = $("#unsuspendButton");
+
+if (unsuspendButton) {
+  unsuspendButton.addEventListener("click", async () => {
+    const userId = $("#suspensionUserId").value;
+    const message = $("#suspensionMessage");
+
+    if (!userId) {
+      message.textContent = "Select a user first.";
+      return;
+    }
+
+    if (!confirm("Revoke this user's active suspension?")) {
+      return;
+    }
+
+    unsuspendButton.disabled = true;
+    message.textContent = "Revoking suspension...";
+
+    try {
+      const result = await api(`/api/admin/users/${userId}/unsuspend`, {
+        method: "POST"
+      });
+
+      message.textContent = result.message;
+
+      await loadSuspensionHistory(userId);
+    } catch (err) {
+      message.textContent = err.message;
+    } finally {
+      unsuspendButton.disabled = false;
+    }
+  });
+}
 
         card.append(details, button);
         results.appendChild(card);
