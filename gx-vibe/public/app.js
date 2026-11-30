@@ -504,11 +504,38 @@ async function loadAuditLogs() {
 
   container.textContent = "Loading audit logs...";
 
+  const params = new URLSearchParams();
+
+  const actionType =
+    document.getElementById("auditActionFilter").value;
+
+  const adminUsername =
+    document.getElementById("auditAdminFilter").value.trim();
+
+  const targetUsername =
+    document.getElementById("auditTargetFilter").value.trim();
+
+  const fromDate =
+    document.getElementById("auditFromDate").value;
+
+  const toDate =
+    document.getElementById("auditToDate").value;
+
+  if (actionType) params.set("actionType", actionType);
+  if (adminUsername) params.set("adminUsername", adminUsername);
+  if (targetUsername) params.set("targetUsername", targetUsername);
+  if (fromDate) params.set("fromDate", fromDate);
+  if (toDate) params.set("toDate", toDate);
+
   try {
-    const data = await api("/api/admin/audit-logs");
+    const query = params.toString();
+
+    const data = await api(
+      `/api/admin/audit-logs${query ? `?${query}` : ""}`
+    );
 
     if (!data.logs || !data.logs.length) {
-      container.textContent = "No moderation actions recorded.";
+      container.textContent = "No matching audit records found.";
       return;
     }
 
@@ -546,9 +573,6 @@ async function loadAuditLogs() {
     container.textContent = e.message || "Could not load audit logs.";
   }
 }
-
-document.getElementById("loadAuditLogs")
-  .addEventListener("click", loadAuditLogs);
 async function loadSuspensionHistory(userId) {
   const box = $("#suspensionHistory");
   const suspendButton = $("#suspensionForm button[type='submit']");
