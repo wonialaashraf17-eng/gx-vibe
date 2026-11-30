@@ -158,6 +158,48 @@ function requireAdmin(req, res, next) {
 }
 app.get("/api/admin/audit-logs", auth, requireAdmin, async (req, res) => {
   try {
+    const {
+      actionType,
+      adminUsername,
+      targetUsername,
+      fromDate,
+      toDate
+    } = req.query;
+
+    const conditions = [];
+    const values = [];
+
+    if (actionType) {
+      values.push(actionType);
+      conditions.push(`a.action_type = $${values.length}`);
+    }
+
+    if (adminUsername) {
+      values.push(`%${adminUsername}%`);
+      conditions.push(`admin.username ILIKE $${values.length}`);
+    }
+
+    if (targetUsername) {
+      values.push(`%${targetUsername}%`);
+      conditions.push(`target.username ILIKE $${values.length}`);
+    }
+
+    if (fromDate) {
+      values.push(fromDate);
+      conditions.push(`a.created_at >= $${values.length}::date`);
+    }
+
+    if (toDate) {
+      values.push(toDate);
+      conditions.push(
+        `a.created_at < ($${values.length}::date + INTERVAL '1 day')`
+      );
+    }
+
+    const whereClause = conditions.length
+      ? `WHERE ${conditions.join(" AND ")}`
+      : "";
+
     const result = await pool.query(
       `SELECT
           a.id,
@@ -170,14 +212,18 @@ app.get("/api/admin/audit-logs", auth, requireAdmin, async (req, res) => {
        FROM moderation_audit_logs a
        LEFT JOIN users admin ON admin.id = a.admin_id
        LEFT JOIN users target ON target.id = a.target_user_id
+       ${whereClause}
        ORDER BY a.created_at DESC
-       LIMIT 50`
+       LIMIT 50`,
+      values
     );
 
     res.json({ logs: result.rows });
   } catch (e) {
     console.error("Audit log loading error:", e);
-    res.status(500).json({ error: "Could not load moderation audit logs." });
+    res.status(500).json({
+      error: "Could not load moderation audit logs."
+    });
   }
 });
 app.post("/api/admin/users/:id/suspend", auth, requireAdmin, async (req, res) => {
