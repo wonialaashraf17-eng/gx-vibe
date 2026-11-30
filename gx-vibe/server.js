@@ -132,6 +132,142 @@ function requireAdmin(req, res, next) {
 
   next();
 }
+app.post("/api/admin/users/:id/suspend", auth, requireAdmin, async (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+    const reason = cleanText(req.body.reason, 500);
+    const expiresAt = req.body.expiresAt || null;
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ error: "Invalid user ID." });
+    }
+
+    if (!reason) {
+      return res.status(400).json({ error: "A suspension reason is required." });
+    }
+
+    if (expiresAt && (
+  !Number.isFinite(Date.parse(expiresAt)) ||
+  Date.parse(expiresAt) <= Date.now()
+)) {
+  return res.status(400).json({
+    error: "Expiry date must be in the future."
+  });
+}
+
+    const target = await pool.query(
+      "SELECT id, is_admin FROM users WHERE id = $1",
+      [userId]
+    );
+
+    if (!target.rowCount) {
+      return res.status(404).json({ error: "User not found." });
+    }
+
+    if (target.rows[0].is_admin) {
+      return res.status(403).json({
+        error: "Administrator accounts cannot be suspended."
+      });
+    }
+
+    const active = await pool.query(
+      `SELECT id FROM account_suspensions
+       WHERE user_id = $1
+         AND revoked_at IS NULL
+         AND (expires_at IS NULL OR expires_at > NOW())
+       LIMIT 1`,
+      [userId]
+    );
+
+    if (active.rowCount) {
+      return res.status(409).json({
+        error: "This user already has an active suspension."
+      });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO account_suspensions
+       (user_id, admin_id, reason, expires_at)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, user_id, reason, suspended_at, expires_at`,
+      [userId, req.user.id, reason, expiresAt]
+    );
+
+    res.status(201).json({
+      message: "Account suspended successfully.",
+      suspension: result.rows[0]
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Could not suspend account." });
+  }
+});
+app.post("/api/admin/users/:id/unsuspend", auth, requireAdmin, async (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ error: "Invalid user ID." });
+    }
+
+    const result = await pool.query(
+      `UPDATE account_suspensions
+       SET revoked_at = NOW(),
+           revoked_by = $1
+       WHERE user_id = $2
+         AND revoked_at IS NULL
+         AND (expires_at IS NULL OR expires_at > NOW())
+       RETURNING id, user_id, reason, suspended_at, expires_at, revoked_at`,
+      [req.user.id, userId]
+    );
+
+    if (!result.rowCount) {
+      return res.status(404).json({
+        error: "No active suspension found for this user."
+      });
+    }
+
+    res.json({
+      message: "Suspension revoked successfully.",
+      suspension: result.rows[0]
+    });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Could not revoke suspension." });
+  }
+});
+app.get("/api/admin/users/:id/suspensions", auth, requireAdmin, async (req, res) => {
+  try {
+    const userId = Number(req.params.id);
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      return res.status(400).json({ error: "Invalid user ID." });
+    }
+
+    const result = await pool.query(
+      `SELECT
+         s.id,
+         s.reason,
+         s.suspended_at,
+         s.expires_at,
+         s.revoked_at,
+         admin.username AS issued_by,
+         revoker.username AS revoked_by_username
+       FROM account_suspensions s
+       JOIN users admin ON admin.id = s.admin_id
+       LEFT JOIN users revoker ON revoker.id = s.revoked_by
+       WHERE s.user_id = $1
+       ORDER BY s.suspended_at DESC
+       LIMIT 100`,
+      [userId]
+    );
+
+    res.json({ suspensions: result.rows });
+  } catch (e) {
+    console.error(e);
+    res.status(500).json({ error: "Could not load suspension history." });
+  }
+});
     
 async function optionalAuth(req, res, next) {
   try {
