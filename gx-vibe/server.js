@@ -262,6 +262,16 @@ app.post("/api/admin/users/:id/unsuspend", auth, requireAdmin, async (req, res) 
       });
     }
 
+        await recordModerationAction({
+      adminId: req.user.id,
+      targetUserId: userId,
+      actionType: "suspension_revoked",
+      reason: result.rows[0].reason,
+      details: {
+        suspensionId: result.rows[0].id
+      }
+    });
+
     res.json({
       message: "Suspension revoked successfully.",
       suspension: result.rows[0]
