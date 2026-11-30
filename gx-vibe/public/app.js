@@ -486,6 +486,19 @@ async function loadAdminWarnings() {
 }
 
 loadAdminWarnings();
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (char) => {
+    const entities = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    };
+
+    return entities[char];
+  });
+}
 async function loadSuspensionHistory(userId) {
   const box = $("#suspensionHistory");
   const suspendButton = $("#suspensionForm button[type='submit']");
