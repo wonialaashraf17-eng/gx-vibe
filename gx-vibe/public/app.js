@@ -572,7 +572,18 @@ async function loadAuditLogs() {
   } catch (e) {
     container.textContent = e.message || "Could not load audit logs.";
   }
-}
+}document.getElementById("loadAuditLogs")
+  .addEventListener("click", loadAuditLogs);
+document.getElementById("resetAuditFilters")
+  .addEventListener("click", () => {
+    document.getElementById("auditActionFilter").value = "";
+    document.getElementById("auditAdminFilter").value = "";
+    document.getElementById("auditTargetFilter").value = "";
+    document.getElementById("auditFromDate").value = "";
+    document.getElementById("auditToDate").value = "";
+
+    loadAuditLogs();
+  });
 async function loadSuspensionHistory(userId) {
   const box = $("#suspensionHistory");
   const suspendButton = $("#suspensionForm button[type='submit']");
