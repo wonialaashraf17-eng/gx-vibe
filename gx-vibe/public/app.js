@@ -499,6 +499,56 @@ function escapeHtml(value) {
     return entities[char];
   });
 }
+async function loadAuditLogs() {
+  const container = document.getElementById("adminAuditLogs");
+
+  container.textContent = "Loading audit logs...";
+
+  try {
+    const data = await api("/api/admin/audit-logs");
+
+    if (!data.logs || !data.logs.length) {
+      container.textContent = "No moderation actions recorded.";
+      return;
+    }
+
+    container.innerHTML = data.logs.map(log => `
+      <div class="panel">
+        <h4>${escapeHtml(log.action_type)}</h4>
+
+        <p>
+          <strong>Admin:</strong>
+          ${escapeHtml(log.admin_username || "Unknown")}
+        </p>
+
+        <p>
+          <strong>Target:</strong>
+          ${escapeHtml(log.target_username || "Deleted user")}
+        </p>
+
+        <p>
+          <strong>Reason:</strong>
+          ${escapeHtml(log.reason || "No reason provided")}
+        </p>
+
+        <p>
+          <strong>Details:</strong>
+          <pre>${escapeHtml(JSON.stringify(log.details || {}, null, 2))}</pre>
+        </p>
+
+        <p>
+          <strong>Date:</strong>
+          ${escapeHtml(new Date(log.created_at).toLocaleString())}
+        </p>
+      </div>
+    `).join("");
+  } catch (e) {
+    container.textContent = e.message || "Could not load audit logs.";
+  }
+}
+
+document.getElementById("loadAuditLogs")
+  .addEventListener("click", loadAuditLogs);
 async function loadSuspensionHistory(userId) {
   const box = $("#suspensionHistory");
   const suspendButton = $("#suspensionForm button[type='submit']");
