@@ -238,6 +238,41 @@ function requireFreshAdmin(req, res, next) {
     });
   }
 }
+
+app.get("/api/admin/audit-logs", auth, requireAdmin, requireFreshAdmin, async (req, res) => {
+  try {
+    const limit = Math.min(
+      Math.max(Number(req.query.limit) || 50, 1),
+      100
+    );
+
+    const result = await pool.query(
+      `SELECT
+         l.id,
+         l.admin_id,
+         l.target_user_id,
+         l.action_type,
+         l.reason,
+         l.details,
+         l.created_at,
+         a.username AS admin_username,
+         t.username AS target_username
+       FROM moderation_audit_logs l
+       LEFT JOIN users a ON a.id = l.admin_id
+       LEFT JOIN users t ON t.id = l.target_user_id
+       ORDER BY l.created_at DESC
+       LIMIT $1`,
+      [limit]
+    );
+
+    res.json({ logs: result.rows });
+  } catch (error) {
+    console.error("Audit logs error:", error);
+    res.status(500).json({
+      error: "Unable to load audit logs."
+    });
+  }
+});
 app.get("/api/admin/audit-logs", auth, requireAdmin, async (req, res) => {
   try {
     const {
