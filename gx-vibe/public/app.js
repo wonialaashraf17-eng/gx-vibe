@@ -926,3 +926,59 @@ if (unsuspendButton) {
 }
 loadVideos($("#videoFeed"));
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+const loadAuditLogsBtn = $("#loadAuditLogsBtn");
+
+if (loadAuditLogsBtn) {
+  loadAuditLogsBtn.addEventListener("click", async () => {
+    const container = $("#auditLogsContainer");
+    const message = $("#auditLogsMessage");
+
+    container.textContent = "";
+    message.textContent = "Loading audit logs...";
+
+    try {
+      const data = await api("/api/admin/audit-logs?limit=50");
+
+      if (!data.logs || data.logs.length === 0) {
+        message.textContent = "No audit logs found.";
+        return;
+      }
+
+      message.textContent = `${data.logs.length} audit log entries loaded.`;
+
+      for (const log of data.logs) {
+        const card = document.createElement("div");
+        card.className = "panel";
+
+        const heading = document.createElement("h4");
+        heading.textContent = `Action: ${log.action_type || "Unknown"}`;
+
+        const admin = document.createElement("p");
+        admin.textContent = `Admin: ${log.admin_username || "Unknown"}`;
+
+        const target = document.createElement("p");
+        target.textContent = `Target user: ${log.target_username || "N/A"}`;
+
+        const reason = document.createElement("p");
+        reason.textContent = `Reason: ${log.reason || "None"}`;
+
+        const date = document.createElement("p");
+        date.textContent = `Date: ${
+          log.created_at
+            ? new Date(log.created_at).toLocaleString()
+            : "Unknown"
+        }`;
+
+        const details = document.createElement("pre");
+        details.textContent = log.details
+          ? JSON.stringify(log.details, null, 2)
+          : "No additional details.";
+
+        card.append(heading, admin, target, reason, date, details);
+        container.appendChild(card);
+      }
+    } catch (error) {
+      message.textContent = error.message || "Failed to load audit logs.";
+    }
+  });
+}
