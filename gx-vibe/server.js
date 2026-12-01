@@ -156,9 +156,6 @@ function requireAdmin(req, res, next) {
 
   next();
 }
-app.post("/api/admin/verify", auth, requireAdmin, async (req, res) => {
-  try {
-    const password = String(req.body.password || "");
 
     if (!password || password.length > 256) {
       return res.status(400).json({
