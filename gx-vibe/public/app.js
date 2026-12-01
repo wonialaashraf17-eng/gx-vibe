@@ -926,11 +926,3 @@ if (unsuspendButton) {
 }
 loadVideos($("#videoFeed"));
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
-async function testAdminVerification() {
-  try {
-    const result = await api("/api/admin/verification-test");
-    alert(result.message);
-  } catch (e) {
-    alert(e.message);
-  }
-}
