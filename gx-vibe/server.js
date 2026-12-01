@@ -157,6 +157,10 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+app.post("/api/admin/verify", auth, requireAdmin, async (req, res) => {
+  try {
+    const password = String(req.body.password || "");
+
     if (!password || password.length > 256) {
       return res.status(400).json({
         error: "Enter your password."
@@ -168,8 +172,10 @@ function requireAdmin(req, res, next) {
       [req.user.id]
     );
 
-    if (!result.rowCount ||
-        !(await bcrypt.compare(password, result.rows[0].password_hash))) {
+    if (
+      !result.rowCount ||
+      !(await bcrypt.compare(password, result.rows[0].password_hash))
+    ) {
       return res.status(401).json({
         error: "Password verification failed."
       });
@@ -203,6 +209,7 @@ function requireAdmin(req, res, next) {
     });
   }
 });
+
 function requireFreshAdmin(req, res, next) {
   try {
     const token = req.cookies.gxv_admin_verified;
@@ -212,12 +219,6 @@ function requireFreshAdmin(req, res, next) {
         error: "Administrator re-verification required."
       });
     }
-app.get("/api/admin/verification-test", auth, requireAdmin, requireFreshAdmin, (req, res) => {
-  res.json({
-    success: true,
-    message: "Fresh administrator verification is valid."
-  });
-});
 
     const payload = jwt.verify(token, secret);
 
