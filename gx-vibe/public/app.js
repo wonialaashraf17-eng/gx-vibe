@@ -839,6 +839,26 @@ if (suspensionForm) {
       message.textContent = "Select a user and enter a reason.";
       return;
     }
+const adminPassword = prompt("Enter your administrator password to verify:");
+
+if (!adminPassword) {
+  return;
+}
+
+try {
+  await api("/api/admin/verify", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      password: adminPassword
+    })
+  });
+} catch (err) {
+  message.textContent = err.message;
+  return;
+}
 if (!confirm("Are you sure you want to suspend this user's account?")) {
   return;
 }
