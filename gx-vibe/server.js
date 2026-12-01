@@ -215,6 +215,12 @@ function requireFreshAdmin(req, res, next) {
         error: "Administrator re-verification required."
       });
     }
+app.get("/api/admin/verification-test", auth, requireAdmin, requireFreshAdmin, (req, res) => {
+  res.json({
+    success: true,
+    message: "Fresh administrator verification is valid."
+  });
+});
 
     const payload = jwt.verify(token, secret);
 
