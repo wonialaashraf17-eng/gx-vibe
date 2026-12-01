@@ -926,6 +926,7 @@ if (unsuspendButton) {
 }
 loadVideos($("#videoFeed"));
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));
+
 const loadAuditLogsBtn = $("#loadAuditLogsBtn");
 
 if (loadAuditLogsBtn) {
@@ -933,10 +934,31 @@ if (loadAuditLogsBtn) {
     const container = $("#auditLogsContainer");
     const message = $("#auditLogsMessage");
 
+    const adminPassword = prompt(
+      "Enter your administrator password to verify your identity:"
+    );
+
+    if (!adminPassword) {
+      message.textContent = "Verification cancelled.";
+      return;
+    }
+
     container.textContent = "";
-    message.textContent = "Loading audit logs...";
+    message.textContent = "Verifying administrator...";
 
     try {
+      await api("/api/admin/verify", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          password: adminPassword
+        })
+      });
+
+      message.textContent = "Verified. Loading audit logs...";
+
       const data = await api("/api/admin/audit-logs?limit=50");
 
       if (!data.logs || data.logs.length === 0) {
