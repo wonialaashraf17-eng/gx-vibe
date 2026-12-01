@@ -156,6 +156,84 @@ function requireAdmin(req, res, next) {
 
   next();
 }
+app.post("/api/admin/verify", auth, requireAdmin, async (req, res) => {
+  try {
+    const password = String(req.body.password || "");
+
+    if (!password || password.length > 256) {
+      return res.status(400).json({
+        error: "Enter your password."
+      });
+    }
+
+    const result = await pool.query(
+      "SELECT password_hash FROM users WHERE id = $1",
+      [req.user.id]
+    );
+
+    if (!result.rowCount ||
+        !(await bcrypt.compare(password, result.rows[0].password_hash))) {
+      return res.status(401).json({
+        error: "Password verification failed."
+      });
+    }
+
+    const verificationToken = jwt.sign(
+      {
+        sub: String(req.user.id),
+        adminVerified: true
+      },
+      secret,
+      { expiresIn: "5m" }
+    );
+
+    res.cookie("gxv_admin_verified", verificationToken, {
+      httpOnly: true,
+      secure: process.env.COOKIE_SECURE === "true",
+      sameSite: "lax",
+      maxAge: 5 * 60 * 1000,
+      path: "/"
+    });
+
+    res.json({
+      message: "Administrator verification successful.",
+      expiresIn: 300
+    });
+  } catch (e) {
+    console.error("Admin verification error:", e);
+    res.status(500).json({
+      error: "Could not verify administrator."
+    });
+  }
+});
+function requireFreshAdmin(req, res, next) {
+  try {
+    const token = req.cookies.gxv_admin_verified;
+
+    if (!token) {
+      return res.status(403).json({
+        error: "Administrator re-verification required."
+      });
+    }
+
+    const payload = jwt.verify(token, secret);
+
+    if (
+      payload.adminVerified !== true ||
+      String(payload.sub) !== String(req.user.id)
+    ) {
+      return res.status(403).json({
+        error: "Administrator re-verification required."
+      });
+    }
+
+    next();
+  } catch {
+    return res.status(403).json({
+      error: "Administrator verification expired. Verify again."
+    });
+  }
+}
 app.get("/api/admin/audit-logs", auth, requireAdmin, async (req, res) => {
   try {
     const {
@@ -338,7 +416,7 @@ app.get("/api/admin/audit-logs/export", auth, requireAdmin, async (req, res) => 
     });
   }
 });
-app.post("/api/admin/users/:id/suspend", auth, requireAdmin, async (req, res) => {
+app.post("/api/admin/users/:id/suspend", auth, requireAdmin, requireFreshAdmin, async (req, res) => {
   try {
     const userId = Number(req.params.id);
     const reason = cleanText(req.body.reason, 500);
