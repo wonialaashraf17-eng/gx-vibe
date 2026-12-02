@@ -19,7 +19,20 @@ const views = {
   admin: $("#adminView")
 };
 let authMode = "register";
+let currentUser = null;
+
+const adminTab = document.querySelector('.tab[data-view="admin"]');
+
+// Hide the Admin tab until the server confirms the user is an administrator.
+if (adminTab) {
+  adminTab.classList.add("hidden");
+}
 function showView(name) {
+  // Client-side visibility guard. Server routes must still enforce admin access.
+  if (name === "admin" && currentUser?.is_admin !== true) {
+    name = "home";
+  }
+
   Object.entries(views).forEach(([key, view]) => {
     view.classList.toggle("hidden", key !== name);
   });
@@ -32,9 +45,9 @@ function showView(name) {
     loadVideos($("#watchFeed"));
   }
 
-if (name === "admin") {
-  loadAdminReports();
-}
+  if (name === "admin") {
+    loadAdminReports();
+  }
 }
 document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
 const dialog=$("#authDialog");
@@ -59,7 +72,38 @@ async function api(url, options = {}) {
   return data;
 }
 
-$("#authForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const body=Object.fromEntries(f.entries());const endpoint=authMode==="register"?"/api/auth/register":"/api/auth/login";$("#authMessage").textContent="Please wait…";try{await api(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});$("#authMessage").textContent="Signed in successfully.";$("#openAuth").textContent="Account";setTimeout(()=>dialog.close(),500);}catch(err){$("#authMessage").textContent=err.message;}});
+$("#authForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const f = new FormData(e.currentTarget);
+  const body = Object.fromEntries(f.entries());
+  const endpoint = authMode === "register"
+    ? "/api/auth/register"
+    : "/api/auth/login";
+
+  $("#authMessage").textContent = "Please wait…";
+
+  try {
+    const data = await api(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+
+    currentUser = data.user || null;
+
+    if (adminTab) {
+      adminTab.classList.toggle("hidden", currentUser?.is_admin !== true);
+    }
+
+    $("#authMessage").textContent = "Signed in successfully.";
+    $("#openAuth").textContent = "Account";
+
+    setTimeout(() => dialog.close(), 500);
+  } catch (err) {
+    $("#authMessage").textContent = err.message;
+  }
+});
 function videoCard(v) {
   const card = document.createElement("article");
   card.className = "video-card";
