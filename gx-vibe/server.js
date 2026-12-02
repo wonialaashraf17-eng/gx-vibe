@@ -237,6 +237,7 @@ function requireFreshAdmin(req, res, next) {
       error: "Administrator verification expired. Verify again."
     });
   }
+});
 
 app.get("/api/admin/audit-logs", auth, requireAdmin, requireFreshAdmin, async (req, res) => {
   try {
