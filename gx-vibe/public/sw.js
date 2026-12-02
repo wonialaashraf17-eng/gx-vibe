@@ -1,4 +1,4 @@
-const CACHE = "gx-vibe-v3";
+const CACHE = "gx-vibe-v4";
 
 self.addEventListener("install", event => {
   event.waitUntil(
@@ -8,6 +8,7 @@ self.addEventListener("install", event => {
         "/styles.css",
         "/app.js",
         "/manifest.webmanifest",
+        "/offline.html",
         "/icon-192.png",
         "/icon-512.png"
       ])
@@ -35,9 +36,20 @@ self.addEventListener("fetch", event => {
 
   const url = new URL(event.request.url);
 
-  // Don't intercept external video requests.
+  // Leave external requests, including Cloudinary video streams, alone.
   if (url.origin !== self.location.origin) return;
 
+  // For page navigation, show the cached offline page if the network fails.
+  if (event.request.mode === "navigate") {
+    event.respondWith(
+      fetch(event.request).catch(async () => {
+        return await caches.match("/offline.html");
+      })
+    );
+    return;
+  }
+
+  // Other same-origin GET requests use the network, then the cache as fallback.
   event.respondWith(
     fetch(event.request).catch(() =>
       caches.match(event.request)
