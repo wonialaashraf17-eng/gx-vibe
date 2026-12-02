@@ -121,6 +121,24 @@ video.setAttribute("playsinline", "");
 video.src = v.storage_url;
 
 videoStage.append(video);
+// Creator details overlay
+const creatorOverlay = document.createElement("div");
+creatorOverlay.className = "gx-watch-creator";
+
+const creatorName = document.createElement("strong");
+creatorName.className = "gx-watch-creator-name";
+creatorName.textContent = v.display_name || v.username || "GX Vibe creator";
+
+const creatorHandle = document.createElement("span");
+creatorHandle.className = "gx-watch-creator-handle";
+creatorHandle.textContent = v.username ? `@${v.username}` : "";
+
+const creatorCaption = document.createElement("p");
+creatorCaption.className = "gx-watch-caption";
+creatorCaption.textContent = v.title || v.description || "";
+
+creatorOverlay.append(creatorName, creatorHandle, creatorCaption);
+videoStage.append(creatorOverlay);
 
   // Video information
   const info = document.createElement("div");
