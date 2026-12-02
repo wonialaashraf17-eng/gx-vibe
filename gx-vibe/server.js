@@ -232,12 +232,12 @@ function requireFreshAdmin(req, res, next) {
     }
 
     next();
-  } catch {
+    } catch {
     return res.status(403).json({
       error: "Administrator verification expired. Verify again."
     });
   }
-});
+}
 
 app.get("/api/admin/audit-logs", auth, requireAdmin, requireFreshAdmin, async (req, res) => {
   try {
