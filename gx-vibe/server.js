@@ -237,43 +237,8 @@ function requireFreshAdmin(req, res, next) {
       error: "Administrator verification expired. Verify again."
     });
   }
-}
 
 app.get("/api/admin/audit-logs", auth, requireAdmin, requireFreshAdmin, async (req, res) => {
-  try {
-    const limit = Math.min(
-      Math.max(Number(req.query.limit) || 50, 1),
-      100
-    );
-
-    const result = await pool.query(
-      `SELECT
-         l.id,
-         l.admin_id,
-         l.target_user_id,
-         l.action_type,
-         l.reason,
-         l.details,
-         l.created_at,
-         a.username AS admin_username,
-         t.username AS target_username
-       FROM moderation_audit_logs l
-       LEFT JOIN users a ON a.id = l.admin_id
-       LEFT JOIN users t ON t.id = l.target_user_id
-       ORDER BY l.created_at DESC
-       LIMIT $1`,
-      [limit]
-    );
-
-    res.json({ logs: result.rows });
-  } catch (error) {
-    console.error("Audit logs error:", error);
-    res.status(500).json({
-      error: "Unable to load audit logs."
-    });
-  }
-});
-app.get("/api/admin/audit-logs", auth, requireAdmin, async (req, res) => {
   try {
     const {
       actionType,
@@ -288,7 +253,7 @@ app.get("/api/admin/audit-logs", auth, requireAdmin, async (req, res) => {
 
     if (actionType) {
       values.push(actionType);
-      conditions.push(`a.action_type = $${values.length}`);
+      conditions.push(`l.action_type = $${values.length}`);
     }
 
     if (adminUsername) {
@@ -303,13 +268,13 @@ app.get("/api/admin/audit-logs", auth, requireAdmin, async (req, res) => {
 
     if (fromDate) {
       values.push(fromDate);
-      conditions.push(`a.created_at >= $${values.length}::date`);
+      conditions.push(`l.created_at >= $${values.length}::date`);
     }
 
     if (toDate) {
       values.push(toDate);
       conditions.push(
-        `a.created_at < ($${values.length}::date + INTERVAL '1 day')`
+        `l.created_at < ($${values.length}::date + INTERVAL '1 day')`
       );
     }
 
@@ -317,29 +282,35 @@ app.get("/api/admin/audit-logs", auth, requireAdmin, async (req, res) => {
       ? `WHERE ${conditions.join(" AND ")}`
       : "";
 
+    values.push(50);
+    const limitPlaceholder = `$${values.length}`;
+
     const result = await pool.query(
       `SELECT
-          a.id,
-          admin.username AS admin_username,
-          target.username AS target_username,
-          a.action_type,
-          a.reason,
-          a.details,
-          a.created_at
-       FROM moderation_audit_logs a
-       LEFT JOIN users admin ON admin.id = a.admin_id
-       LEFT JOIN users target ON target.id = a.target_user_id
+         l.id,
+         l.admin_id,
+         l.target_user_id,
+         l.action_type,
+         l.reason,
+         l.details,
+         l.created_at,
+         admin.username AS admin_username,
+         target.username AS target_username
+       FROM moderation_audit_logs l
+       LEFT JOIN users admin ON admin.id = l.admin_id
+       LEFT JOIN users target ON target.id = l.target_user_id
        ${whereClause}
-       ORDER BY a.created_at DESC
-       LIMIT 50`,
+       ORDER BY l.created_at DESC
+       LIMIT ${limitPlaceholder}`,
       values
     );
 
     res.json({ logs: result.rows });
-  } catch (e) {
-    console.error("Audit log loading error:", e);
+  } catch (error) {
+    console.error("Audit logs error:", error);
+
     res.status(500).json({
-      error: "Could not load moderation audit logs."
+      error: "Unable to load audit logs."
     });
   }
 });
