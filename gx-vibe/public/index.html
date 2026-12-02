@@ -282,14 +282,35 @@
     <p class="muted">Tap Refresh Audit Log to load records.</p>
   </div>
 </div>
+
 <div class="panel">
   <div class="section-heading">
     <h3>Moderation Audit Logs</h3>
-    <p class="muted">Review recorded administrator actions.</p>
+    <p class="muted">Review and filter administrator actions.</p>
   </div>
 
   <button id="loadAuditLogsBtn" type="button">
     Load Audit Logs
+  </button>
+
+  <div class="form-group">
+    <label for="auditLogSearch">Search audit logs</label>
+    <input
+      id="auditLogSearch"
+      type="search"
+      placeholder="Search admin, user, reason or action..."
+    >
+  </div>
+
+  <div class="form-group">
+    <label for="auditLogActionFilter">Filter by action</label>
+    <select id="auditLogActionFilter">
+      <option value="">All actions</option>
+    </select>
+  </div>
+
+  <button id="clearAuditLogFilters" type="button">
+    Clear Filters
   </button>
 
   <p id="auditLogsMessage" class="muted"></p>
