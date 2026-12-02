@@ -1,9 +1,10 @@
 {
   "name": "GX Vibe",
   "short_name": "GX Vibe",
+  "description": "Watch and share videos on GX Vibe.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0b0b14",
-  "theme_color": "#101020",
-  "description": "Watch, create and share videos with GX Vibe."
+  "background_color": "#101010",
+  "theme_color": "#101010"
 }
