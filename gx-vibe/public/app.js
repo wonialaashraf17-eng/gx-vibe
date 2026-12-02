@@ -198,7 +198,55 @@ videoStage.append(creatorOverlay);
     }
   });
 
-  info.append(likeButton);
+  // GX Watch action rail
+const actionRail = document.createElement("div");
+actionRail.className = "gx-watch-action-rail";
+
+// Reuse the existing working like button
+actionRail.append(likeButton);
+
+// Jump to this video's comments
+const commentsJumpButton = document.createElement("button");
+commentsJumpButton.type = "button";
+commentsJumpButton.textContent = "💬 Comments";
+commentsJumpButton.addEventListener("click", () => {
+  commentsSection.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+});
+actionRail.append(commentsJumpButton);
+
+// Share this video
+const shareButton = document.createElement("button");
+shareButton.type = "button";
+shareButton.textContent = "↗ Share";
+
+shareButton.addEventListener("click", async () => {
+  const shareData = {
+    title: v.title || "GX Vibe video",
+    text: v.description || "",
+    url: window.location.href
+  };
+
+  try {
+    if (navigator.share) {
+      await navigator.share(shareData);
+    } else if (navigator.clipboard) {
+      await navigator.clipboard.writeText(shareData.url);
+      alert("Link copied.");
+    } else {
+      prompt("Copy this page link:", shareData.url);
+    }
+  } catch (err) {
+    if (err.name !== "AbortError") {
+      alert("Could not share this video.");
+    }
+  }
+});
+
+actionRail.append(shareButton);
+info.append(actionRail);
 
   // Comments section
   const commentsSection = document.createElement("section");
@@ -1087,4 +1135,29 @@ if (loadAuditLogsBtn) {
       message.textContent = error.message || "Failed to load audit logs.";
     }
   });
+}
+#watchFeed .gx-watch-action-rail {
+  position: absolute;
+  right: 12px;
+  bottom: 100px;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+#watchFeed .gx-watch-action-rail button {
+  max-width: 92px;
+  padding: 9px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 24px;
+  color: #fff;
+  background: rgba(15, 15, 20, 0.72);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+#watchFeed .gx-watch-action-rail button:disabled {
+  opacity: 0.6;
 }
