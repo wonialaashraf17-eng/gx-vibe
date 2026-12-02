@@ -104,3 +104,38 @@
     min-height: 360px;
   }
 }
+#watchFeed .gx-watch-stage {
+  position: relative;
+}
+
+#watchFeed .gx-watch-creator {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  color: #fff;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+#watchFeed .gx-watch-creator-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+#watchFeed .gx-watch-creator-handle {
+  font-size: 13px;
+  opacity: 0.85;
+}
+
+#watchFeed .gx-watch-caption {
+  max-width: 85%;
+  margin: 4px 0 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
