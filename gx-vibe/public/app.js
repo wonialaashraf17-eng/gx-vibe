@@ -27,7 +27,7 @@ const adminTab = document.querySelector('.tab[data-view="admin"]');
 if (adminTab) {
   adminTab.classList.add("hidden");
 }
-function showView("watch");
+function showView("home");
   // Client-side visibility guard. Server routes must still enforce admin access.
   if (name === "admin" && currentUser?.is_admin !== true) {
     name = "home";
