@@ -108,17 +108,19 @@ function videoCard(v) {
   const card = document.createElement("article");
 card.className = "video-card gx-watch-card";
 
-  // Video
-  const video = document.createElement("video");
-  video.controls = true;
-  video.preload = "metadata";
-  video.playsInline = true;
-  video.setAttribute("playsinline", "");
-  video.style.width = "100%";
-  video.style.aspectRatio = "9/12";
-  video.style.objectFit = "contain";
-  video.style.background = "#050509";
-  video.src = v.storage_url;
+  // Video stage
+const videoStage = document.createElement("div");
+videoStage.className = "gx-watch-stage";
+
+const video = document.createElement("video");
+video.className = "gx-watch-video";
+video.controls = true;
+video.preload = "metadata";
+video.playsInline = true;
+video.setAttribute("playsinline", "");
+video.src = v.storage_url;
+
+videoStage.append(video);
 
   // Video information
   const info = document.createElement("div");
@@ -323,7 +325,7 @@ card.className = "video-card gx-watch-card";
 
   loadComments();
 
-  card.append(video, info, commentsSection);
+  card.append(videoStage, info, commentsSection);
 
   return card;
 }
