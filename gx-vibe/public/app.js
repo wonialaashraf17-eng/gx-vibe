@@ -107,6 +107,8 @@ $("#authForm").addEventListener("submit", async e => {
 function videoCard(v) {
   const card = document.createElement("article");
 card.className = "video-card gx-watch-card";
+videoStage.style.position = "relative";
+videoStage.style.overflow = "hidden";
 
   // Video stage
 const videoStage = document.createElement("div");
@@ -126,9 +128,9 @@ const creatorOverlay = document.createElement("div");
 creatorOverlay.className = "gx-watch-creator";
 creatorOverlay.style.cssText = `
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 16px;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
   z-index: 10;
   display: flex;
   flex-direction: column;
@@ -136,7 +138,7 @@ creatorOverlay.style.cssText = `
   gap: 4px;
   padding: 12px;
   color: white;
-  background: linear-gradient(transparent, rgba(0,0,0,.8));
+  background: linear-gradient(transparent, rgba(0,0,0,.75));
   text-shadow: 0 1px 5px black;
   pointer-events: none;
 `;
@@ -151,7 +153,7 @@ creatorHandle.textContent = v.username ? `@${v.username}` : "";
 
 const creatorCaption = document.createElement("p");
 creatorCaption.className = "gx-watch-caption";
-creatorCaption.textContent = v.title || v.description || "";
+creatorCaption.textContent = v.description || v.title || "";
 
 creatorOverlay.append(creatorName, creatorHandle, creatorCaption);
 videoStage.append(creatorOverlay);
