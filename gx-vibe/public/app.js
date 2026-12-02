@@ -1136,28 +1136,3 @@ if (loadAuditLogsBtn) {
     }
   });
 }
-#watchFeed .gx-watch-action-rail {
-  position: absolute;
-  right: 12px;
-  bottom: 100px;
-  z-index: 11;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-#watchFeed .gx-watch-action-rail button {
-  max-width: 92px;
-  padding: 9px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 24px;
-  color: #fff;
-  background: rgba(15, 15, 20, 0.72);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-#watchFeed .gx-watch-action-rail button:disabled {
-  opacity: 0.6;
-}
