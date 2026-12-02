@@ -107,8 +107,7 @@ $("#authForm").addEventListener("submit", async e => {
 function videoCard(v) {
   const card = document.createElement("article");
 card.className = "video-card gx-watch-card";
-videoStage.style.position = "relative";
-videoStage.style.overflow = "hidden";
+
 
     // Video stage
   const videoStage = document.createElement("div");
@@ -126,7 +125,6 @@ videoStage.style.overflow = "hidden";
 
   videoStage.append(video);
 
-videoStage.append(video);
 // Creator details overlay
 const creatorOverlay = document.createElement("div");
 creatorOverlay.className = "gx-watch-creator";
