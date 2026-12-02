@@ -337,5 +337,15 @@
     </form>
   </dialog>
   <script src="/app.js" defer></script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js")
+        .catch(error => {
+          console.error("GX Vibe service worker registration failed:", error);
+        });
+    });
+  }
+</script>
 </body>
 </html>
