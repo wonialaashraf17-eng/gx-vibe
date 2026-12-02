@@ -106,7 +106,7 @@ $("#authForm").addEventListener("submit", async e => {
 });
 function videoCard(v) {
   const card = document.createElement("article");
-  card.className = "video-card";
+card.className = "video-card gx-watch-card";
 
   // Video
   const video = document.createElement("video");
