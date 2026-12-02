@@ -124,6 +124,22 @@ videoStage.append(video);
 // Creator details overlay
 const creatorOverlay = document.createElement("div");
 creatorOverlay.className = "gx-watch-creator";
+creatorOverlay.style.cssText = `
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px;
+  color: white;
+  background: linear-gradient(transparent, rgba(0,0,0,.8));
+  text-shadow: 0 1px 5px black;
+  pointer-events: none;
+`;
 
 const creatorName = document.createElement("strong");
 creatorName.className = "gx-watch-creator-name";
