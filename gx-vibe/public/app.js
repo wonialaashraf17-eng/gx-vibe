@@ -415,9 +415,64 @@ videoStage.append(actionRail);
 
   return card;
 }
-async function loadVideos(target){target.innerHTML="";try{const data=await api("/api/videos");if(!data.videos.length){target.innerHTML='<div class="empty"><div class="empty-icon">▶</div><h3>No videos yet</h3><p>Be the first to share a video.</p></div>';return;}data.videos.forEach(v=>target.append(videoCard(v)));}catch(e){target.innerHTML=`<div class="empty">${e.message}</div>`;}}
-$("#uploadForm").addEventListener("submit",async e=>{e.preventDefault();const form=e.currentTarget;const button=form.querySelector("button");button.disabled=true;$("#uploadMessage").textContent="Uploading…";try{const data=await api("/api/videos",{method:"POST",body:new FormData(form)});$("#uploadMessage").textContent="Video uploaded successfully.";form.reset();showView("home");await loadVideos($("#videoFeed"));}catch(err){$("#uploadMessage").textContent=err.message;}finally{button.disabled=false;}});
-$("#openSearch").addEventListener("click",()=>{const q=prompt("Search is being prepared. Enter a creator or video title to note what you want to find:");if(q)alert("Search feature will be added in a later milestone.");});
+let watchAutoplayObserver;
+
+async function loadVideos(target) {
+  target.innerHTML = "";
+
+  if (watchAutoplayObserver) {
+    watchAutoplayObserver.disconnect();
+  }
+
+  try {
+    const data = await api("/api/videos");
+
+    if (!data.videos || data.videos.length === 0) {
+      target.innerHTML = `
+        <div class="empty">
+          <div class="empty-icon">▶</div>
+          <h3>No videos yet</h3>
+          <p>Be the first to share a video.</p>
+        </div>
+      `;
+      return;
+    }
+
+    data.videos.forEach((v) => {
+      target.append(videoCard(v));
+    });
+
+    const videos = [...target.querySelectorAll("video")];
+
+    watchAutoplayObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        const video = entry.target;
+
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.75) {
+          videos.forEach((otherVideo) => {
+            if (otherVideo !== video) {
+              otherVideo.pause();
+            }
+          });
+
+          video.play().catch(() => {
+            // Autoplay may be blocked by the browser.
+          });
+        } else {
+          video.pause();
+        }
+      });
+    }, {
+      threshold: [0, 0.75, 1]
+    });
+
+    videos.forEach((video) => {
+      watchAutoplayObserver.observe(video);
+    });
+  } catch (e) {
+    target.innerHTML = `<div class="empty">${e.message}</div>`;
+  }
+}
 async function loadAdminReports() {
   const container = $("#adminReports");
   container.textContent = "Loading reports...";
