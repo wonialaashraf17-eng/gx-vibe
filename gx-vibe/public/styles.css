@@ -164,3 +164,59 @@
 #watchFeed .gx-watch-action-rail button:disabled {
   opacity: 0.6;
 }
+/* Full-screen vertical video feed */
+#watchFeed {
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-snap-type: y mandatory;
+  background: #000;
+}
+
+#watchFeed .gx-watch-card {
+  position: relative;
+  height: 100dvh;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow: hidden;
+  background: #000;
+}
+
+#watchFeed .gx-watch-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+#watchFeed .gx-watch-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+
+/* Keep the action buttons over the video */
+#watchFeed .gx-watch-action-rail {
+  position: absolute;
+  right: 12px;
+  bottom: 100px;
+  z-index: 11;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Keep video information below the full-screen stage */
+#watchFeed .video-info,
+#watchFeed .comments-section {
+  position: relative;
+  z-index: 12;
+}
