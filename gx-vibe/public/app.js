@@ -442,7 +442,7 @@ videoStage.append(actionRail);
 
   return card;
 }
-let watchAutoplayObserver;
+const videoObservers = new WeakMap();
 
 async function loadVideos(target) {
   if (!target) return;
