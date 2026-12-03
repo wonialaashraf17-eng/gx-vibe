@@ -445,11 +445,24 @@ videoStage.append(actionRail);
 let watchAutoplayObserver;
 
 async function loadVideos(target) {
-  target.innerHTML = "";
+  if (!target) return;
 
-  if (watchAutoplayObserver) {
-    watchAutoplayObserver.disconnect();
+  // Disconnect only this feed's previous observer.
+  const previousObserver = videoObservers.get(target);
+
+  if (previousObserver) {
+    previousObserver.disconnect();
+    videoObservers.delete(target);
   }
+
+  // Stop the old videos before rebuilding this feed.
+  target.querySelectorAll("video").forEach((video) => {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  });
+
+  target.innerHTML = "";
 
   try {
     const data = await api("/api/videos");
@@ -465,17 +478,24 @@ async function loadVideos(target) {
       return;
     }
 
+    // Build the feed.
     data.videos.forEach((v) => {
       target.append(videoCard(v));
     });
 
     const videos = [...target.querySelectorAll("video")];
 
-    watchAutoplayObserver = new IntersectionObserver((entries) => {
+    // Each feed gets its own observer.
+    const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         const video = entry.target;
 
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.75) {
+        if (
+          entry.isIntersecting &&
+          entry.intersectionRatio >= 0.75 &&
+          !target.closest(".hidden")
+        ) {
+          // Pause other videos in this feed.
           videos.forEach((otherVideo) => {
             if (otherVideo !== video) {
               otherVideo.pause();
@@ -483,7 +503,7 @@ async function loadVideos(target) {
           });
 
           video.play().catch(() => {
-            // Autoplay may be blocked by the browser.
+            // Browser may block autoplay.
           });
         } else {
           video.pause();
@@ -493,11 +513,18 @@ async function loadVideos(target) {
       threshold: [0, 0.75, 1]
     });
 
+    videoObservers.set(target, observer);
+
     videos.forEach((video) => {
-      watchAutoplayObserver.observe(video);
+      observer.observe(video);
     });
-  } catch (e) {
-    target.innerHTML = `<div class="empty">${e.message}</div>`;
+
+  } catch (error) {
+    target.innerHTML = `
+      <div class="empty">
+        ${error.message}
+      </div>
+    `;
   }
 }
 async function loadAdminReports() {
