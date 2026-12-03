@@ -124,8 +124,33 @@ video.setAttribute("playsinline", "");
 video.muted = true;  // allows autoplay on most mobile browsers
 video.loop = true;
 video.src = v.storage_url;
-
 videoStage.append(video); // Required: puts the video inside the stage
+const soundButton = document.createElement("button");
+soundButton.className = "gx-watch-sound";
+soundButton.type = "button";
+soundButton.textContent = "🔇";
+soundButton.setAttribute("aria-label", "Turn sound on");
+
+soundButton.addEventListener("click", async (event) => {
+  event.stopPropagation();
+
+  video.muted = !video.muted;
+  soundButton.textContent = video.muted ? "🔇" : "🔊";
+  soundButton.setAttribute(
+    "aria-label",
+    video.muted ? "Turn sound on" : "Mute sound"
+  );
+
+  if (!video.muted) {
+    try {
+      await video.play();
+    } catch (error) {
+      console.error("Video playback failed:", error);
+    }
+  }
+});
+
+videoStage.append(soundButton);
 
 // Creator details overlay
 const creatorOverlay = document.createElement("div");
