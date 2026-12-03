@@ -115,15 +115,6 @@ card.className = "video-card gx-watch-card";
   videoStage.style.position = "relative";
   videoStage.style.overflow = "hidden";
 
-  const video = document.createElement("video");
-  video.className = "gx-watch-video";
-  video.controls = true;
-  video.preload = "metadata";
-  video.playsInline = true;
-  video.setAttribute("playsinline", "");
-  video.src = v.storage_url;
-
-  videoStage.append(video);
 const video = document.createElement("video");
 video.className = "gx-watch-video";
 video.controls = true;
