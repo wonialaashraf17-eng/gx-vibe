@@ -270,3 +270,30 @@
   object-fit: contain;
   background: #000;
 }
+#videoFeed {
+  height: 100dvh;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+}
+
+#videoFeed .gx-watch-card {
+  height: 100dvh;
+  min-height: 100dvh;
+  margin: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+#videoFeed .gx-watch-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#videoFeed .gx-watch-video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
