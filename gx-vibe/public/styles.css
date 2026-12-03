@@ -220,3 +220,53 @@
   position: relative;
   z-index: 12;
 }
+/* Make GX Watch cover the whole screen */
+#watchView {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  height: 100dvh;
+  overflow: hidden;
+  background: #000;
+}
+
+/* The feed itself is the scrolling area */
+#watchView #watchFeed {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+  background: #000;
+}
+
+/* One video fills one screen */
+#watchFeed .gx-watch-card {
+  position: relative;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  background: #000;
+}
+
+#watchFeed .gx-watch-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+}
+
+#watchFeed .gx-watch-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
