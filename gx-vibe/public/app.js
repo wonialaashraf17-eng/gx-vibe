@@ -479,9 +479,9 @@ async function loadVideos(target) {
     }
 
     // Build the feed.
-    data.videos.forEach((v) => {
-      target.append(videoCard(v));
-    });
+    data.videos.slice(0, 3).forEach((v) => {
+  target.append(videoCard(v));
+});
 
     const videos = [...target.querySelectorAll("video")];
 
