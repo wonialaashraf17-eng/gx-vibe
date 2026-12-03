@@ -246,7 +246,7 @@ shareButton.addEventListener("click", async () => {
 });
 
 actionRail.append(shareButton);
-info.append(actionRail);
+videoStage.append(actionRail);
 
   // Comments section
   const commentsSection = document.createElement("section");
