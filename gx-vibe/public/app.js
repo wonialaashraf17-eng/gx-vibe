@@ -1245,3 +1245,4 @@ if (loadAuditLogsBtn) {
     }
   });
 }
+showView("watch");
