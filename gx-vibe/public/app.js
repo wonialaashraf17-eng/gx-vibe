@@ -125,6 +125,8 @@ video.muted = true;  // allows autoplay on most mobile browsers
 video.loop = true;
 video.src = v.storage_url;
 
+videoStage.append(video); // Required: puts the video inside the stage
+
 // Creator details overlay
 const creatorOverlay = document.createElement("div");
 creatorOverlay.className = "gx-watch-creator";
